@@ -32,7 +32,7 @@ export function notifyCommissionChanges(changes: CommissionChange[], data: DemoD
 /** Muestra el error de un comando o, si salió bien, el mensaje + cambios de comisiones. */
 export function handleResult<T>(
   result: CommandResult<T>,
-  success: string | ((result: Extract<CommandResult<T>, { ok: true }>) => string | null),
+  success: string | null | ((result: Extract<CommandResult<T>, { ok: true }>) => string | null),
   description?: string,
 ): result is Extract<CommandResult<T>, { ok: true }> {
   if (!result.ok) {

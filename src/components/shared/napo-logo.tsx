@@ -64,9 +64,9 @@ export function NapoLogo({
   }
 
   const rubros = [
-    { Icon: Car, label: "VEHÍCULOS", x: 108 },
+    { Icon: Car, label: "VEHÍCULOS", x: 94 },
     { Icon: Smartphone, label: "CELULARES", x: 200 },
-    { Icon: House, label: "ELECTRODOMÉSTICOS", x: 292 },
+    { Icon: House, label: "ELECTRODOMÉSTICOS", x: 306 },
   ];
 
   return (
@@ -112,12 +112,12 @@ export function NapoLogo({
             fill="#fff"
             fontFamily="var(--font-montserrat), Montserrat, sans-serif"
             fontWeight="500"
-            fontSize="8.2"
-            letterSpacing="1.3"
+            fontSize="7.6"
+            letterSpacing="0.9"
           >
             {rubro}
           </text>
-          {index < 2 ? <rect x={x + 45} y={262} width="1.2" height="24" fill="#fff" /> : null}
+          {index < 2 ? <rect x={x + (index === 0 ? 52 : 54)} y={262} width="1.2" height="24" fill="#fff" /> : null}
         </g>
       ))}
       <text

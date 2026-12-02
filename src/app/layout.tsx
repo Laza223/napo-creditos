@@ -4,6 +4,7 @@ import type * as React from "react";
 import { DemoBar } from "@/components/demo/demo-bar";
 import { HydrationGate } from "@/components/demo/hydration-gate";
 import { InstallPwaBanner } from "@/components/demo/install-pwa-banner";
+import { DocumentViewer } from "@/components/shared/document-viewer";
 import { Toaster } from "@/components/ui/sonner";
 import { BRAND_SETTINGS, brandDisplayName } from "@/config/brand";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HydrationGate>
           <DemoBar />
           {children}
+          <DocumentViewer />
           <InstallPwaBanner />
         </HydrationGate>
         <Toaster position="top-center" richColors={false} closeButton />
