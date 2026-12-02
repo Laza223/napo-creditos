@@ -69,8 +69,7 @@ export default function SellerCatalogPage() {
                 </ul>
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button
-                    variant="secondary"
+                  <Button variant="whatsapp"
                     block
                     onClick={() =>
                       openWhatsapp(

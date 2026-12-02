@@ -180,7 +180,7 @@ export function CustomerDetailView({ base, customerId }: { base: "/admin" | "/ve
           </KeyValue>
         </dl>
         <div className="mt-3 flex flex-col gap-2">
-          <Button variant="secondary" block onClick={sendAccess}>
+          <Button variant="whatsapp" block onClick={sendAccess}>
             <MessageCircle aria-hidden />
             Enviarle su acceso por WhatsApp
           </Button>

@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Money } from "@/components/money/money";
+import { SlideToConfirm } from "@/components/actions/slide-to-confirm";
 import { MoneyField } from "@/components/money/money-field";
 import { KeyValue, Notice } from "@/components/shared/bits";
 import { ChoiceList, Field, NativeSelect, Segmented, TextInput } from "@/components/shared/fields";
 import { BottomSheet } from "@/components/shared/sheet";
 import { useSheetValue } from "@/components/shared/use-sheet-value";
-import { Button } from "@/components/ui/button";
 import { FREQUENCY_PLURAL, planInstallmentCents } from "@/lib/business-rules";
 import { handleResult } from "@/lib/feedback";
 import { FREQUENCY_OPTIONS, METHOD_LABEL } from "@/lib/labels";
@@ -107,7 +107,7 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
   const blocked = !customer ? "Elegí a quién se lo vendés." : !item ? "Elegí el producto." : !plan ? "Elegí o armá el plan de cuotas." : null;
 
   const submit = () => {
-    if (!item || !plan || sent) return;
+    if (!item || !plan || sent) return false;
     const result = demoActions.createSale({
       customerId,
       productId: item.product.id,
@@ -118,11 +118,13 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
       itemIdentifier: identifier.trim() || null,
       downPaymentMethod: isOwner && downMethod === "transfer_collector" ? "transfer_owner" : downMethod,
     });
-    if (handleResult(result, `Venta cargada: ${item.product.name} para ${customer?.firstName ?? ""}`)) {
+    const ok = handleResult(result, `Venta cargada: ${item.product.name} para ${customer?.firstName ?? ""}`);
+    if (ok) {
       setSent(true);
       close();
       router.push(`${isOwner ? "/admin" : "/vendedor"}/operaciones/${result.operation.id}`);
     }
+    return ok;
   };
 
   return (
@@ -134,9 +136,12 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
       footer={
         <>
           {blocked ? <p className="mb-2 text-center text-[0.875rem] text-fg-muted">{blocked}</p> : null}
-          <Button size="lg" block disabled={Boolean(blocked) || sent} onClick={submit}>
-            {item && customer ? `Vender ${item.product.name} a ${customer.firstName}` : "Cargar la venta"}
-          </Button>
+          <SlideToConfirm
+            label="Deslizá para vender"
+            detail={item && customer ? `${item.product.name} a ${customer.firstName}` : "Completá los datos de arriba"}
+            disabled={Boolean(blocked) || sent}
+            onConfirm={submit}
+          />
         </>
       }
     >
@@ -359,7 +364,7 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
             : null;
 
   const submit = () => {
-    if (!principal || !total || sent) return;
+    if (!principal || !total || sent) return false;
     const result = demoActions.createLoan({
       customerId,
       currency,
@@ -373,11 +378,13 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
     const message = isOwner
       ? `Préstamo cargado para ${customer?.firstName ?? ""}`
       : `Pedido enviado: ${ownerName} lo tiene que aprobar`;
-    if (handleResult(result, message)) {
+    const ok = handleResult(result, message);
+    if (ok) {
       setSent(true);
       close();
       router.push(`${isOwner ? "/admin" : "/vendedor"}/operaciones/${result.operation.id}`);
     }
+    return ok;
   };
 
   return (
@@ -390,13 +397,16 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
       footer={
         <>
           {blocked ? <p className="mb-2 text-center text-[0.875rem] text-fg-muted">{blocked}</p> : null}
-          <Button size="lg" block disabled={Boolean(blocked) || sent} onClick={submit}>
-            {principal && customer
-              ? isOwner
-                ? `Prestarle ${formatMoney(principal, currency)} a ${customer.firstName}`
-                : `Pedir ${formatMoney(principal, currency)} para ${customer.firstName}`
-              : "Cargar el préstamo"}
-          </Button>
+          <SlideToConfirm
+            label={isOwner ? "Deslizá para prestar" : "Deslizá para pedir el préstamo"}
+            detail={
+              principal && customer
+                ? `${formatMoney(principal, currency)} ${isOwner ? "a" : "para"} ${customer.firstName}`
+                : "Completá los datos de arriba"
+            }
+            disabled={Boolean(blocked) || sent}
+            onConfirm={submit}
+          />
         </>
       }
     >

@@ -2,6 +2,7 @@
 
 import { Check, FileQuestion, X } from "lucide-react";
 import { useState } from "react";
+import { DecisionButtons } from "@/components/actions/decision-buttons";
 import { Money } from "@/components/money/money";
 import { EmptyState, KeyValue, Notice, PageHeader, Section } from "@/components/shared/bits";
 import { Field, TextInput } from "@/components/shared/fields";
@@ -122,21 +123,21 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
                 </div>
               </>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="danger" onClick={() => setRejecting(true)}>
-                  <X aria-hidden />
-                  Rechazar
-                </Button>
-                <Button
-                  onClick={() => {
-                    const result = demoActions.approveLoan({ operationId: operation.id });
-                    if (handleResult(result, null)) toastWithUndo(`Aprobaste el préstamo de ${firstName}`);
-                  }}
-                >
-                  <Check aria-hidden />
-                  Aprobar
-                </Button>
-              </div>
+              <DecisionButtons
+                className="mt-2"
+                options={[
+                  { label: "Rechazar", icon: X, tone: "no", onClick: () => setRejecting(true) },
+                  {
+                    label: "Aprobar",
+                    icon: Check,
+                    tone: "yes",
+                    onClick: () => {
+                      const result = demoActions.approveLoan({ operationId: operation.id });
+                      if (handleResult(result, null)) toastWithUndo(`Aprobaste el préstamo de ${firstName}`);
+                    },
+                  },
+                ]}
+              />
             )}
           </div>
         ) : (

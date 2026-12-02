@@ -132,13 +132,17 @@ export function PortalShell({
           {left.map(renderTab)}
           {action ? (
             <div className="flex flex-1 items-center justify-center">
+              {/* El aro del logo: círculo blanco con borde negro, la etiqueta abajo como las demás pestañas. */}
               <button
                 type="button"
                 onClick={action.onClick}
-                className="-mt-5 flex h-[4.25rem] w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-full border-4 border-canvas bg-ink text-on-ink shadow-lift transition-transform active:scale-95"
+                className="group -mt-7 flex flex-col items-center gap-1 pb-1.5 text-fg"
               >
-                <action.icon className="size-6" strokeWidth={2.25} aria-hidden />
-                <span className="text-[0.6875rem] leading-none font-bold">{action.label}</span>
+                <span className="relative grid size-[4.25rem] place-items-center rounded-full border-[3px] border-ink bg-surface shadow-lift transition-transform group-active:scale-95">
+                  <span className="absolute inset-[5px] rounded-full border border-hairline" aria-hidden />
+                  <action.icon className="size-7" strokeWidth={2.25} aria-hidden />
+                </span>
+                <span className="text-[0.75rem] leading-none font-bold">{action.label}</span>
               </button>
             </div>
           ) : null}

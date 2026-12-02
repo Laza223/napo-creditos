@@ -2,6 +2,7 @@
 
 import { Banknote, Check, HandCoins, Package, Search, ShoppingBag, UserPlus, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SlideToConfirm } from "@/components/actions/slide-to-confirm";
 import { Money } from "@/components/money/money";
 import { EmptyState, Notice, Panel, Row, StatusPill } from "@/components/shared/bits";
 import { Field, TextArea, TextInput } from "@/components/shared/fields";
@@ -127,16 +128,16 @@ function HandoverFlow({ collectorId, open }: { collectorId: string; open: boolea
       description="Confirmá solo cuando ya tengas la plata en la mano o en tu cuenta."
       tall
       footer={
-        <Button
-          size="lg"
-          block
-          onClick={() => {
+        <SlideToConfirm
+          label={`Deslizá: recibí la plata de ${name}`}
+          detail={received}
+          onConfirm={() => {
             const result = demoActions.handoverCash({ collectorId });
-            if (handleResult(result, null)) setDone({ handover: result.handover, lines: preview, received });
+            const ok = handleResult(result, null);
+            if (ok) setDone({ handover: result.handover, lines: preview, received });
+            return ok;
           }}
-        >
-          Recibí {received} de {name}
-        </Button>
+        />
       }
     >
       <Panel>
@@ -244,18 +245,18 @@ function VoidFlow({ paymentId, open }: { paymentId: string; open: boolean }) {
           {missing ? (
             <p className="mb-2 text-center text-[0.875rem] text-fg-muted">Escribí el motivo para poder anular.</p>
           ) : null}
-          <Button
-            variant="danger-solid"
-            size="lg"
-            block
+          <SlideToConfirm
+            tone="danger"
+            label="Deslizá para anular"
+            detail={`El pago de ${total}`}
             disabled={missing}
-            onClick={() => {
+            onConfirm={() => {
               const result = demoActions.voidPayment({ paymentId, reason: reason.trim() });
-              if (handleResult(result, `Pago ${payment.receiptNumber} anulado`)) close();
+              const ok = handleResult(result, `Pago ${payment.receiptNumber} anulado`);
+              if (ok) close();
+              return ok;
             }}
-          >
-            Anular el pago de {total}
-          </Button>
+          />
         </>
       }
     >

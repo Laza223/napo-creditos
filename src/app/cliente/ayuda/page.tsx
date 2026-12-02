@@ -42,7 +42,7 @@ export default function CustomerHelpPage() {
     <>
       <PageHeader title="Ayuda" subtitle={`Si algo no te queda claro, escribile a ${ownerName}. Te contesta una persona.`} />
 
-      <Button
+      <Button variant="whatsapp"
         size="lg"
         block
         className="h-auto min-h-16 py-3 text-lg whitespace-normal"

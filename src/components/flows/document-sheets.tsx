@@ -70,7 +70,7 @@ export function ReceiptSheet() {
       footer={
         <div className="flex flex-col gap-2">
           {voided ? null : (
-            <Button size="lg" block onClick={send}>
+            <Button variant="whatsapp" size="lg" block onClick={send}>
               <MessageCircle aria-hidden />
               {isCustomer ? "Mandar por WhatsApp" : `Enviar a ${customer.firstName} por WhatsApp`}
             </Button>
@@ -153,7 +153,7 @@ export function CertificateSheet() {
       footer={
         <div className="flex flex-col gap-2">
           {revoked ? null : (
-            <Button
+            <Button variant="whatsapp"
               size="lg"
               block
               onClick={() =>

@@ -5,23 +5,28 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Jerarquía de botones, igual en toda la app:
- *   primary       → la acción principal de la pantalla (una sola). Contraste de marca.
- *   secondary     → alternativa. Contorno fino, mismo alto.
+ * Jerarquía de botones, igual en toda la app (elegida por el dueño, botón por botón):
+ *   primary       → abre algo o sigue un paso. Píldora blanca, borde negro y sombra firme: parece una tecla.
+ *   secondary     → alternativa. Píldora gris suave, sin borde.
  *   ghost         → terciaria. Solo texto.
- *   danger        → peligrosa. Texto rojo; recién se rellena (`danger-solid`) en el paso de confirmación.
+ *   whatsapp      → manda algo por WhatsApp. Píldora blanca con el ícono en un círculo verde.
+ *   danger        → peligrosa. Texto rojo; la confirmación final es el deslizable rojo.
+ * Lo que mueve plata (cobrar, rendir, vender, prestar, anular) no es un botón: es `SlideToConfirm`.
  * Ningún botón mide menos de 48 px de alto.
  */
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-transparent font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,opacity] duration-150 active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow,opacity] duration-150 disabled:cursor-not-allowed disabled:opacity-45 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        primary: "bg-ink text-on-ink hover:bg-ink/88",
-        secondary: "border-line bg-transparent text-fg hover:bg-field",
-        ghost: "text-fg hover:bg-field",
-        danger: "text-danger-text hover:bg-danger-tint",
-        "danger-solid": "bg-danger text-on-danger hover:bg-danger/88",
+        primary:
+          "mb-1 border-2 border-ink bg-surface text-fg shadow-[0_4px_0_var(--color-ink)] hover:bg-field active:not-disabled:translate-y-[3px] active:not-disabled:shadow-[0_1px_0_var(--color-ink)]",
+        secondary: "bg-field text-fg hover:bg-line/70 active:not-disabled:scale-[0.98]",
+        ghost: "text-fg hover:bg-field active:not-disabled:scale-[0.98]",
+        whatsapp:
+          "justify-start border-hairline bg-surface text-fg shadow-card hover:bg-field active:not-disabled:scale-[0.98] [&>svg:first-child]:size-10 [&>svg:first-child]:rounded-full [&>svg:first-child]:bg-whatsapp [&>svg:first-child]:p-2.5 [&>svg:first-child]:text-white",
+        danger: "text-danger-text hover:bg-danger-tint active:not-disabled:scale-[0.98]",
+        "danger-solid": "bg-danger text-on-danger hover:bg-danger/88 active:not-disabled:scale-[0.98]",
       },
       size: {
         sm: "h-12 px-4 text-[0.9375rem]",
@@ -31,6 +36,10 @@ const buttonVariants = cva(
       },
       block: { true: "w-full", false: "" },
     },
+    compoundVariants: [
+      { variant: "whatsapp", size: "lg", className: "pr-5 pl-1.5" },
+      { variant: "whatsapp", size: ["sm", "md"], className: "pr-4 pl-1.5 [&>svg:first-child]:size-9 [&>svg:first-child]:p-2" },
+    ],
     defaultVariants: { variant: "primary", size: "md", block: false },
   },
 );

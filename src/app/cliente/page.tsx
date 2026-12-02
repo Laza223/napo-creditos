@@ -76,11 +76,12 @@ export default function CustomerHomePage() {
               <p className="text-base leading-snug text-fg">
                 <strong>1.</strong> Transferí desde tu banco o billetera a este alias:
               </p>
-              <p className="mt-3 rounded-xl border-2 border-dashed border-line bg-field px-3 py-4 text-center font-mono text-[1.125rem] leading-tight font-bold break-all text-fg">
+              <p className="mt-3 rounded-2xl border-2 border-dashed border-line bg-surface px-3 py-5 text-center font-mono text-[1.125rem] leading-tight font-bold break-all text-fg">
                 {brand.transferAlias}
               </p>
               <p className="mt-2 text-center text-[0.9375rem] text-fg-muted">A nombre de {brand.transferHolder}</p>
               <CopyButton
+                variant="secondary"
                 size="lg"
                 block
                 className="mt-4 h-16 text-lg"
@@ -94,8 +95,7 @@ export default function CustomerHomePage() {
               <p className="mt-6 text-base leading-snug text-fg">
                 <strong>2.</strong> Cuando hayas transferido, avisale a {ownerName} así te manda el recibo:
               </p>
-              <Button
-                variant="secondary"
+              <Button variant="whatsapp"
                 size="lg"
                 block
                 className="mt-3 h-16 text-lg"

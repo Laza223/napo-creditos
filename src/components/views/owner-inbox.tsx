@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, FileText, X } from "lucide-react";
 import Link from "next/link";
 import { Money } from "@/components/money/money";
-import { Button } from "@/components/ui/button";
+import { DecisionButtons } from "@/components/actions/decision-buttons";
 import { FREQUENCY_PLURAL, planInstallmentCents } from "@/lib/business-rules";
 import { formatDateTime } from "@/lib/dates";
 import { handleResult, toastWithUndo } from "@/lib/feedback";
@@ -34,21 +34,21 @@ export function TransferCard({ context }: { context: PaymentContext }) {
           </>
         ) : null}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button variant="secondary" block onClick={() => ui.show("receipt", payment.id)}>
-          Ver recibo
-        </Button>
-        <Button
-          block
-          onClick={() => {
-            const result = demoActions.confirmOwnerTransfer({ paymentId: payment.id });
-            if (handleResult(result, null)) toastWithUndo(`Confirmaste ${amount} de ${fullName(customer)}`, "Ya cuenta como plata tuya.");
-          }}
-        >
-          <Check aria-hidden />
-          La recibí
-        </Button>
-      </div>
+      <DecisionButtons
+        className="mt-4"
+        options={[
+          { label: "Ver recibo", icon: FileText, tone: "neutral", onClick: () => ui.show("receipt", payment.id) },
+          {
+            label: "La recibí",
+            icon: Check,
+            tone: "yes",
+            onClick: () => {
+              const result = demoActions.confirmOwnerTransfer({ paymentId: payment.id });
+              if (handleResult(result, null)) toastWithUndo(`Confirmaste ${amount} de ${fullName(customer)}`, "Ya cuenta como plata tuya.");
+            },
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -74,29 +74,29 @@ export function LoanRequestCard({ row }: { row: OperationRow }) {
           Ver detalle
         </Link>
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button
-          variant="danger"
-          block
-          onClick={() => {
-            const result = demoActions.rejectLoan({ operationId: operation.id, reason: "No dejó un motivo escrito." });
-            if (handleResult(result, null)) toastWithUndo(`Rechazaste el préstamo de ${firstName}`);
-          }}
-        >
-          <X aria-hidden />
-          Rechazar
-        </Button>
-        <Button
-          block
-          onClick={() => {
-            const result = demoActions.approveLoan({ operationId: operation.id });
-            if (handleResult(result, null)) toastWithUndo(`Aprobaste el préstamo de ${firstName}`, "Las cuotas corren desde hoy.");
-          }}
-        >
-          <Check aria-hidden />
-          Aprobar
-        </Button>
-      </div>
+      <DecisionButtons
+        className="mt-4"
+        options={[
+          {
+            label: "Rechazar",
+            icon: X,
+            tone: "no",
+            onClick: () => {
+              const result = demoActions.rejectLoan({ operationId: operation.id, reason: "No dejó un motivo escrito." });
+              if (handleResult(result, null)) toastWithUndo(`Rechazaste el préstamo de ${firstName}`);
+            },
+          },
+          {
+            label: "Aprobar",
+            icon: Check,
+            tone: "yes",
+            onClick: () => {
+              const result = demoActions.approveLoan({ operationId: operation.id });
+              if (handleResult(result, null)) toastWithUndo(`Aprobaste el préstamo de ${firstName}`, "Las cuotas corren desde hoy.");
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

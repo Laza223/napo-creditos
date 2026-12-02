@@ -54,7 +54,7 @@ function CustomerFlow({ open }: { open: boolean }) {
         title={`${created.firstName} ya es cliente`}
         footer={
           <div className="flex flex-col gap-2">
-            <Button
+            <Button variant="whatsapp"
               size="lg"
               block
               onClick={() =>

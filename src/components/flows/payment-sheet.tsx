@@ -2,6 +2,7 @@
 
 import { ArrowRight, Banknote, Check, FileText, Landmark, MessageCircle, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SlideToConfirm } from "@/components/actions/slide-to-confirm";
 import { Ring } from "@/components/brand/ring";
 import { Money } from "@/components/money/money";
 import { Keypad, type KeypadKey } from "@/components/money/money-field";
@@ -102,7 +103,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
         title="Cobro registrado"
         footer={
           <div className="flex flex-col gap-2">
-            <Button size="lg" block onClick={sendReceipt}>
+            <Button variant="whatsapp" size="lg" block onClick={sendReceipt}>
               <MessageCircle aria-hidden />
               Enviar recibo a {firstName} por WhatsApp
             </Button>
@@ -223,7 +224,9 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
       reference: method === "cash" ? null : reference.trim() || null,
       note: null,
     });
-    if (handleResult(result, null)) setPaymentId(result.outcome.payment.id);
+    const ok = handleResult(result, null);
+    if (ok) setPaymentId(result.outcome.payment.id);
+    return ok;
   };
 
   return (
@@ -241,9 +244,12 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
       footer={
         <>
           {blocked ? <p className="mb-2 text-center text-[0.875rem] text-fg-muted">{blocked}</p> : null}
-          <Button size="lg" block disabled={Boolean(blocked)} onClick={submit}>
-            {amountCents > 0 ? `Cobrar ${formatMoney(amountCents + feeCents, currency)} a ${firstName}` : `Cobrar a ${firstName}`}
-          </Button>
+          <SlideToConfirm
+            label="Deslizá para cobrar"
+            detail={amountCents > 0 ? `${formatMoney(amountCents + feeCents, currency)} a ${firstName}` : `Poné cuánto te paga ${firstName}`}
+            disabled={Boolean(blocked)}
+            onConfirm={submit}
+          />
         </>
       }
     >

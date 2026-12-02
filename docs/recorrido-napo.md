@@ -21,7 +21,7 @@ Tocá **Dueño**. La frase para abrir: *"Abrís la app a la mañana y en una pan
 1. **Plata tuya en mano de los cobradores.** Lucas tiene $ 185.000 y USD 50 que te tiene que rendir.
    Matías tiene $ 15.000. *"Siempre sabés cuánta plata tuya anda en la calle y quién la tiene."*
 2. **Rendir la caja de Lucas.** Tocalo. Muestra el detalle y el botón dice exactamente cuánto recibís.
-   Confirmá → *"Lucas quedó en $ 0"* y se le **habilita la comisión** de $ 50.000.
+   Deslizá el círculo hasta el final → *"Lucas quedó en $ 0"* y se le **habilita la comisión** de $ 50.000.
    Clave: *"La comisión se la ganás a pagar recién cuando la plata llegó a tu mano."*
 3. **Te esperan 2 decisiones.**
    - Transferencia de Jorge, $ 60.000, que cargó Matías → **La recibí**. Un toque, y aparece **Deshacer** por si te equivocaste.
@@ -44,7 +44,7 @@ Tocá **Vendedor**. La frase: *"Lucas está en la calle, con una mano, y cobra e
    - El monto ya viene cargado. Probá poner **más** de lo que vence: la app muestra en vivo a qué cuotas va la plata ("salda la Cuota 2, adelanta parte de la 3").
    - Como está atrasada, aparece el **recargo**. Se puede cobrar o **perdonar** (Napo después ve quién perdonó y cuánto).
    - Elegí cómo pagó: **Efectivo**, **Transferencia a mí** o **Transferencia a Napo**.
-   - Cobrar → sale el **recibo** → **Enviar por WhatsApp**.
+   - **Deslizá para cobrar** (lo que mueve plata siempre se desliza: no se puede hacer sin querer) → sale el **recibo** → **Enviar por WhatsApp**.
 4. **Catálogo** (abajo): precios y planes para mandarle al cliente. *"Acá no hay costos: al vendedor ni le llegan."*
 
 ## Acto 3 · "Esto es lo de tus clientes" (Cliente: Raúl)
