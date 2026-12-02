@@ -40,6 +40,9 @@ export interface Product {
   createdAt: IsoDateTime;
 }
 
+/** Lo que ve un vendedor del catálogo: el mismo producto SIN el costo de compra. */
+export type SellerProduct = Omit<Product, "costCents">;
+
 export interface ProductPlan {
   id: string;
   productId: string;
@@ -118,6 +121,8 @@ export interface Operation {
   itemName: string;
   itemIdentifierLabel: string | null;
   itemIdentifier: string | null;
+  /** Venta: costo de compra al momento de vender (la ganancia no cambia si después se edita el catálogo). Préstamo: null. */
+  itemCostCents: number | null;
   /** Préstamo: efectivo entregado al cliente. Venta: 0. */
   principalCents: number;
   downPaymentCents: number;
@@ -164,6 +169,10 @@ export interface Payment {
   amountCents: number;
   /** Recargo por atraso cobrado aparte (no imputa a cuotas). */
   lateFeeCents: number;
+  /** Recargo que sugería la regla al cobrar. Si es mayor a `lateFeeCents`, la diferencia se perdonó. */
+  lateFeeSuggestedCents: number;
+  /** Saldo de la operación justo después de este pago (foto para el recibo). */
+  outstandingAfterCents: number;
   method: PaymentMethod;
   reference: string | null;
   note: string | null;
@@ -185,6 +194,8 @@ export interface PaymentAllocation {
   installmentId: string;
   installmentNumber: number;
   amountCents: number;
+  /** Este pago dejó la cuota en cero (foto para el recibo). */
+  settled: boolean;
 }
 
 export interface CurrencyBreakdown {
@@ -233,13 +244,16 @@ export interface DebtFreeCertificate {
 }
 
 export type LateFeeMode = "percent" | "fixed";
+/** "once": una sola vez por cuota vencida. "week": se repite por cada semana o fracción de atraso. */
+export type LateFeePer = "once" | "week";
 
 export interface LateFeeSettings {
   enabled: boolean;
   mode: LateFeeMode;
+  per: LateFeePer;
   /** Puntos básicos: 500 = 5%. */
   percentBps: number;
-  /** Monto fijo por semana o fracción, por moneda. */
+  /** Monto fijo por moneda. */
   fixedCents: Record<Currency, number>;
 }
 
@@ -252,6 +266,8 @@ export interface BrandSettings {
   transferAlias: string;
   transferHolder: string;
   location: string;
+  /** Prefijo de los certificados: "NAPO" → NAPO-8K4M-29PQ. */
+  certificatePrefix: string;
   lateFee: LateFeeSettings;
   /** Solo demo: si tiene valor, todos los WhatsApp salen a este número. */
   demoWhatsappOverride: string;

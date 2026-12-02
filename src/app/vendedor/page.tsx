@@ -1,77 +1,126 @@
 "use client";
 
-import { ArrowRight, BadgeCheck } from "lucide-react";
+import { CalendarCheck, ChevronRight, Hourglass } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AgendaEmpty, AgendaSection } from "@/components/shared/agenda-list";
-import { SearchInput } from "@/components/shared/bits";
-import { Money } from "@/components/shared/money";
-import { PageHeader } from "@/components/shared/portal-shell";
-import { useCurrentMember, useDemoData, useToday } from "@/store/demo-store";
-import { agenda, commissionRows, moneyInHandByCollector } from "@/store/selectors";
+import { MoneyStack } from "@/components/money/money";
+import { EmptyState, Notice, Section, StatusPill } from "@/components/shared/bits";
+import { AgendaList } from "@/components/views/operation-views";
+import { SearchBox } from "@/components/views/people-views";
+import { formatDayLong } from "@/lib/dates";
+import { formatByCurrency, formatMoney, hasAny } from "@/lib/money";
+import { useCurrentMember, useDemoData, useOwnerName, useToday } from "@/store/demo-store";
+import { agenda, commissionTotals, fullName, moneyInHandByCollector, operationRows, sellerCommissions } from "@/store/selectors";
 
 export default function SellerHomePage() {
-  const member = useCurrentMember();
   const data = useDemoData();
   const today = useToday();
+  const me = useCurrentMember();
+  const ownerName = useOwnerName();
   const [query, setQuery] = useState("");
+  const myId = me?.id ?? "";
 
-  const hand = useMemo(
-    () => moneyInHandByCollector(data).find((row) => row.collectorId === member?.id),
-    [data, member?.id],
+  const inHand = useMemo(() => moneyInHandByCollector(data).find((row) => row.collectorId === myId), [data, myId]);
+  const commissions = useMemo(() => sellerCommissions(data, myId), [data, myId]);
+  const items = useMemo(() => agenda(data, today, { sellerId: myId, query }), [data, today, myId, query]);
+  const waiting = useMemo(
+    () => operationRows(data, today).filter((row) => row.operation.status === "pending_approval" && row.operation.sellerId === myId),
+    [data, today, myId],
   );
-  const eligible = useMemo(
-    () => commissionRows(data).filter((r) => r.commission.sellerId === member?.id && r.commission.status === "eligible"),
-    [data, member?.id],
-  );
-  const list = useMemo(() => agenda(data, today, { sellerId: member?.id, query }), [data, today, member?.id, query]);
-  const empty = list.overdue.length + list.today.length + list.upcoming.length === 0;
+
+  const eligible = commissionTotals(commissions, "eligible");
+  const pending = commissionTotals(commissions, "pending");
+  const firstPending = commissions.find((row) => row.commission.status === "pending");
+  const empty = items.overdue.length + items.today.length + items.upcoming.length === 0;
 
   return (
-    <div className="grid gap-6">
-      <PageHeader title={`Hola, ${member?.firstName ?? ""}`} description="Tus cobros de hoy y los atrasados." />
+    <>
+      <h1 className="text-2xl leading-tight font-semibold text-fg">Hola, {me?.firstName}</h1>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted first-letter:uppercase">{formatDayLong(today)}</p>
 
-      <Link
-        href="/vendedor/caja"
-        className="group relative block overflow-hidden rounded-2xl bg-ink p-5 text-on-ink shadow-lift"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-white/70">Tu plata en mano sin rendir</p>
-            <div className="mt-2 grid gap-0.5">
-              <Money cents={hand?.total.ARS ?? 0} currency="ARS" className="font-display text-[34px] leading-tight font-semibold" />
-              {hand && hand.total.USD > 0 ? (
-                <Money cents={hand.total.USD} currency="USD" className="font-display text-2xl font-semibold text-white/90" />
-              ) : null}
-            </div>
-            <p className="mt-2 text-sm text-white/60">
-              {hand ? `${hand.payments.length} cobros · entregáselos a Napo para rendir` : "Estás al día con la rendición"}
-            </p>
+      <div className="mt-5 overflow-hidden rounded-2xl border border-hairline bg-surface">
+        <Link href="/vendedor/caja" className="flex items-center gap-3 px-4 py-4 hover:bg-field">
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.9375rem] text-fg-muted">Plata en mano</p>
+            <MoneyStack value={inHand?.total ?? { ARS: 0, USD: 0 }} className="mt-1" rowClassName="text-[2.25rem] leading-[1.1] font-bold text-fg" />
+            {inHand ? (
+              <StatusPill tone="warning" className="mt-2">
+                Se la tenés que rendir a {ownerName}
+              </StatusPill>
+            ) : (
+              <StatusPill tone="success" className="mt-2">
+                No tenés nada para rendir
+              </StatusPill>
+            )}
           </div>
-          <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-warning shadow-[0_0_0_4px_rgb(245_158_11/0.25)]" aria-hidden />
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3">
-          <span className="flex items-center gap-2 text-sm">
-            <BadgeCheck className="size-4 text-warning" />
-            {eligible.length
-              ? `${eligible.length} ${eligible.length === 1 ? "comisión habilitada" : "comisiones habilitadas"}`
-              : "Sin comisiones habilitadas todavía"}
-          </span>
-          <ArrowRight className="size-4 text-white/60 transition-transform group-hover:translate-x-0.5" />
-        </div>
-      </Link>
+          <ChevronRight className="size-5 shrink-0 text-fg-faint" aria-hidden />
+        </Link>
+        <Link href="/vendedor/caja" className="flex items-center gap-3 border-t border-hairline px-4 py-4 hover:bg-field">
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.9375rem] text-fg-muted">Tus comisiones</p>
+            <dl className="mt-1.5 flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-[0.9375rem] text-fg">Para cobrar</dt>
+                <dd className="num text-lg leading-tight font-bold text-success-text">{formatByCurrency(eligible)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-[0.9375rem] text-fg">Pendientes</dt>
+                <dd className="num text-lg leading-tight font-bold text-fg">{formatByCurrency(pending)}</dd>
+              </div>
+            </dl>
+            {firstPending && hasAny(pending) ? (
+              <p className="mt-2 text-[0.875rem] leading-snug text-fg-muted">
+                {fullName(firstPending.customer)}: {firstPending.evaluation.reason}
+              </p>
+            ) : null}
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-fg-faint" aria-hidden />
+        </Link>
+      </div>
 
-      <SearchInput value={query} onChange={setQuery} placeholder="Buscar por nombre o DNI" large />
-
-      {empty ? (
-        <AgendaEmpty query={query} />
-      ) : (
-        <div className="grid gap-6">
-          <AgendaSection title="VENCIDOS" items={list.overdue} tone="danger" detailHref={(i) => `/vendedor/clientes/${i.operation.customerId}`} />
-          <AgendaSection title="VENCEN HOY" items={list.today} detailHref={(i) => `/vendedor/clientes/${i.operation.customerId}`} />
-          <AgendaSection title="PRÓXIMOS 7 DÍAS" items={list.upcoming} detailHref={(i) => `/vendedor/clientes/${i.operation.customerId}`} />
+      {waiting.length > 0 ? (
+        <div className="mt-3 flex flex-col gap-2">
+          {waiting.map((row) => (
+            <Link key={row.operation.id} href={`/vendedor/operaciones/${row.operation.id}`} className="block rounded-xl">
+              <Notice tone="warning" icon={Hourglass} title={`Esperando a ${ownerName}`}>
+                Préstamo de {formatMoney(row.operation.principalCents, row.operation.currency)} para {fullName(row.customer)}.
+              </Notice>
+            </Link>
+          ))}
         </div>
-      )}
-    </div>
+      ) : null}
+
+      <Section title="Para cobrar">
+        <SearchBox value={query} onChange={setQuery} placeholder="Buscar cliente por nombre o DNI" />
+        {empty ? (
+          <EmptyState icon={CalendarCheck} title={query ? "No hay cobros con ese nombre o DNI" : "No tenés cobros esta semana"} className="mt-4">
+            {query
+              ? "Para cobrarle igual, tocá Cobrar abajo y buscalo entre todos los clientes."
+              : "Cuando una cuota de tus clientes esté por vencer, aparece acá."}
+          </EmptyState>
+        ) : (
+          <div className="mt-4 flex flex-col gap-5">
+            {items.overdue.length > 0 ? (
+              <div>
+                <h3 className="mb-2 text-[0.9375rem] font-semibold text-danger-text">Vencidos · {items.overdue.length}</h3>
+                <AgendaList items={items.overdue} />
+              </div>
+            ) : null}
+            {items.today.length > 0 ? (
+              <div>
+                <h3 className="mb-2 text-[0.9375rem] font-semibold text-fg">Vencen hoy · {items.today.length}</h3>
+                <AgendaList items={items.today} />
+              </div>
+            ) : null}
+            {items.upcoming.length > 0 ? (
+              <div>
+                <h3 className="mb-2 text-[0.9375rem] font-semibold text-fg-muted">Próximos 7 días · {items.upcoming.length}</h3>
+                <AgendaList items={items.upcoming} />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </Section>
+    </>
   );
 }

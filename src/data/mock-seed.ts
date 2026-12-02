@@ -7,7 +7,6 @@
  * por construcción: lo que se ve en pantalla salió de las reglas reales.
  */
 import { BRAND_SETTINGS } from "@/config/brand";
-import { buildInstallmentSchedule } from "@/lib/business-rules";
 import { addDays, addMonths, dayKey, dayKeyToIso } from "@/lib/dates";
 import { toCents } from "@/lib/money";
 import {
@@ -21,7 +20,7 @@ import {
   type CommandResult,
 } from "@/store/commands";
 import { DEMO_DATA_VERSION, type Actor, type CommandContext, type DemoData } from "@/store/demo-data";
-import type { Customer, DayKey, Operation, PaymentMethod, TeamMember } from "@/types/domain";
+import type { Customer, DayKey, PaymentMethod, TeamMember } from "@/types/domain";
 
 export const SEED_IDS = {
   owner: "team-napo",
@@ -40,6 +39,8 @@ export const SEED_IDS = {
 export const SEED_CERTIFICATE_CODE = "NAPO-8K4M-29PQ";
 /** Último recibo emitido en los datos de ejemplo: el próximo es REC-000142. */
 const LAST_SEED_RECEIPT = 141;
+/** Costo histórico (en pesos) de la heladera que compró Raúl. Dato de ejemplo, no viene del brief. */
+const RAUL_FRIDGE_COST_PESOS = 540_000;
 
 const TEAM: TeamMember[] = [
   {
@@ -160,7 +161,8 @@ export function buildSeed(now: Date = new Date()): DemoData {
     return result as Extract<CommandResult<T>, { ok: true }>;
   }
 
-  // --- Catálogo (stock inicial = stock actual + unidades vendidas en el seed) -------------
+  // --- Catálogo (stock inicial = stock que pide el brief + unidades vendidas más abajo) ----
+  //     iPhone 4 − María = 3 · Moto 1 · Heladera 4 − Raúl − Jorge = 2 · Smart TV 6 − Raúl − Carlos = 4
   const catalogDay = addMonths(T, -9);
   const iphone = apply(
     createProduct(
@@ -223,7 +225,7 @@ export function buildSeed(now: Date = new Date()): DemoData {
         imageDataUrl: null,
         description: "Nueva en caja, garantía oficial 1 año.",
         active: true,
-        initialStock: 3,
+        initialStock: 4,
         plans: [{ downPaymentCents: 0, installmentsCount: 8, totalCents: toCents(8 * 145_000), frequency: "biweekly" }],
       },
       at(catalogDay, 10, owner, 10),
@@ -283,73 +285,30 @@ export function buildSeed(now: Date = new Date()): DemoData {
     ),
   ).operation;
 
-  // --- Raúl: Heladera en 6 cuotas mensuales de $120.000 (plan de esa época). Cuota 5 vence en T+2.
-  const raulFridgeFirstDue = addMonths(addDays(T, 2), -4);
-  const raulFridgeStart = addMonths(raulFridgeFirstDue, -1);
-  const raulFridgeId = newId();
-  {
-    const ctx = at(raulFridgeStart, 12, lucas);
-    const schedule = buildInstallmentSchedule({
-      operationId: raulFridgeId,
-      totalCents: toCents(720_000),
-      downPaymentCents: 0,
-      installmentsCount: 6,
-      frequency: "monthly",
-      startDate: raulFridgeStart,
-      firstDueDate: raulFridgeFirstDue,
-      newId,
-    });
-    if (!schedule.ok) throw new Error(schedule.error);
-    data.counters.operation += 1;
-    const operation: Operation = {
-      id: raulFridgeId,
-      code: `OP-${String(data.counters.operation).padStart(4, "0")}`,
-      type: "sale",
-      status: "active",
-      customerId: SEED_IDS.raul,
-      sellerId: SEED_IDS.lucas,
-      currency: "ARS",
-      productId: fridge.id,
-      planId: null,
-      itemName: fridge.name,
-      itemIdentifierLabel: "Nº de serie",
-      itemIdentifier: "SAM-NF-77310",
-      principalCents: 0,
-      downPaymentCents: 0,
-      totalCents: toCents(720_000),
-      installmentsCount: 6,
-      frequency: "monthly",
-      commissionCents: toCents(120_000),
-      createdById: SEED_IDS.lucas,
-      createdAt: ctx.now.toISOString(),
-      approvedById: SEED_IDS.lucas,
-      approvedAt: ctx.now.toISOString(),
-      rejectedReason: null,
-      completedAt: null,
-      notes: null,
-    };
-    data = {
-      ...data,
-      operations: [...data.operations, operation],
-      installments: [...data.installments, ...schedule.installments],
-      commissions: [
-        ...data.commissions,
-        {
-          id: newId(),
-          operationId: raulFridgeId,
-          sellerId: SEED_IDS.lucas,
-          currency: "ARS",
-          amountCents: toCents(120_000),
-          status: "pending",
-          eligibleAt: null,
-          paidAt: null,
-          overrideReason: null,
-          overriddenById: null,
-          createdAt: ctx.now.toISOString(),
+  // --- Raúl: Heladera en 6 cuotas mensuales de $120.000 (plan a medida de esa época).
+  //     La Cuota 5 vence en T+2 cualquier día del año: cada vencimiento se calcula desde ahí.
+  const raulFridgeDue = (installmentNumber: number): DayKey => addMonths(addDays(T, 2), installmentNumber - 5);
+  const raulFridgeId = apply(
+    createSale(
+      data,
+      {
+        customerId: SEED_IDS.raul,
+        productId: fridge.id,
+        planId: null,
+        customPlan: {
+          downPaymentCents: 0,
+          installmentsCount: 6,
+          totalCents: toCents(720_000),
+          frequency: "monthly",
+          dueDates: [1, 2, 3, 4, 5, 6].map(raulFridgeDue),
         },
-      ],
-    };
-  }
+        sellerId: SEED_IDS.lucas,
+        itemIdentifier: "SAM-NF-77310",
+        downPaymentMethod: "cash",
+      },
+      at(raulFridgeDue(0), 12, owner),
+    ),
+  ).operation.id;
 
   // Línea de tiempo vieja de Raúl (en orden cronológico).
   type Step = { day: DayKey; run: () => void };
@@ -531,9 +490,17 @@ export function buildSeed(now: Date = new Date()): DemoData {
     c.operationId === raulTv.id ? { ...c, code: SEED_CERTIFICATE_CODE } : c,
   );
 
-  // Numeración de recibos realista: el último del seed es REC-000141.
+  // La heladera de Raúl se compró hace meses, cuando costaba menos (dato de ejemplo):
+  // sin esto la venta mostraría ganancia $ 0, porque el brief la vende al costo actual.
+  data.operations = data.operations.map((o) =>
+    o.id === raulFridgeId ? { ...o, itemCostCents: toCents(RAUL_FRIDGE_COST_PESOS) } : o,
+  );
+
+  // Numeración de recibos realista y en orden cronológico: el último del seed es REC-000141.
   const offset = LAST_SEED_RECEIPT - data.payments.length;
-  data.payments = data.payments.map((p, index) => ({
+  data.payments = [...data.payments]
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+    .map((p, index) => ({
     ...p,
     receiptNumber: `REC-${String(offset + index + 1).padStart(6, "0")}`,
   }));

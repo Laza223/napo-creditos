@@ -34,6 +34,19 @@ export function formatMoney(cents: number, currency: Currency): string {
   return currency === "USD" ? `${sign}USD ${body}` : `${sign}$ ${body}`;
 }
 
+/** El monto partido en signo, símbolo y cifra, para dibujar el símbolo más chico que el número. */
+export function splitMoney(cents: number, currency: Currency): { sign: string; symbol: string; body: string } {
+  assertCents(cents);
+  const abs = Math.abs(cents);
+  const units = Math.floor(abs / 100);
+  const rest = abs % 100;
+  return {
+    sign: cents < 0 ? "-" : "",
+    symbol: currencySymbol(currency),
+    body: groupThousands(String(units)) + (rest ? `,${String(rest).padStart(2, "0")}` : ""),
+  };
+}
+
 /** Símbolo para prefijar un input: "$" o "USD". */
 export function currencySymbol(currency: Currency): string {
   return currency === "USD" ? "USD" : "$";
@@ -83,6 +96,15 @@ export function centsToInput(cents: number): string {
 
 export function addByCurrency(target: MoneyByCurrency, currency: Currency, cents: number): void {
   target[currency] += cents;
+}
+
+/** "$ 185.000 y USD 50": las dos monedas nombradas una al lado de la otra, nunca sumadas. */
+export function formatByCurrency(money: MoneyByCurrency): string {
+  const parts = CURRENCIES.filter((currency) => money[currency] !== 0).map((currency) =>
+    formatMoney(money[currency], currency),
+  );
+  if (parts.length === 0) return formatMoney(0, "ARS");
+  return parts.join(" y ");
 }
 
 export function hasAny(money: MoneyByCurrency): boolean {

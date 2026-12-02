@@ -4,6 +4,7 @@ import {
   buildInstallmentSchedule,
   computeLateFee,
   describeAllocation,
+  describeLateFeeRule,
   evaluateCommission,
   getInstallmentStatus,
   splitInstallments,
@@ -75,6 +76,20 @@ describe("cronograma", () => {
     });
     expect(result.ok && result.installments.map((i) => i.dueDate)).toEqual(["2026-12-16", "2026-12-31"]);
   });
+  it("acepta vencimientos puestos a mano, uno por cuota", () => {
+    const base = {
+      operationId: "op",
+      totalCents: $(300_000),
+      downPaymentCents: 0,
+      installmentsCount: 3,
+      frequency: "monthly" as const,
+      startDate: "2026-12-01",
+      newId: () => "x",
+    };
+    const manual = buildInstallmentSchedule({ ...base, dueDates: ["2026-12-10", "2027-01-05", "2027-02-20"] });
+    expect(manual.ok && manual.installments.map((i) => i.dueDate)).toEqual(["2026-12-10", "2027-01-05", "2027-02-20"]);
+    expect(buildInstallmentSchedule({ ...base, dueDates: ["2026-12-10"] }).ok).toBe(false);
+  });
   it("mensual se queda en el último día si el mes es más corto", () => {
     expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
   });
@@ -131,25 +146,55 @@ describe("estado de cuotas", () => {
 });
 
 describe("recargo por atraso", () => {
-  const settings: LateFeeSettings = { enabled: true, mode: "percent", percentBps: 500, fixedCents: { ARS: $(5_000), USD: $(5) } };
+  const once: LateFeeSettings = {
+    enabled: true,
+    mode: "percent",
+    per: "once",
+    percentBps: 500,
+    fixedCents: { ARS: $(5_000), USD: $(5) },
+  };
+  const weekly: LateFeeSettings = { ...once, per: "week" };
 
-  it("cobra 5% por semana o fracción sobre lo que falta", () => {
+  it("regla por defecto: 5% una sola vez sobre lo que falta, sin importar los días", () => {
+    // María: le faltan USD 80, vencida hace 1 día → USD 4.
+    expect(computeLateFee([inst(2, 130, 50, "2026-12-01")], once, "USD", "2026-12-02").totalCents).toBe($(4));
+    // 9 días tarde: sigue siendo USD 4.
+    expect(computeLateFee([inst(2, 130, 50, "2026-11-23")], once, "USD", "2026-12-02").totalCents).toBe($(4));
+    expect(describeLateFeeRule(once, "USD")).toBe("5% una sola vez");
+  });
+  it("regla opcional: 5% por semana o fracción", () => {
     expect(weeksLate(1)).toBe(1);
     expect(weeksLate(8)).toBe(2);
-    // María: le faltan USD 80, vencida hace 1 día → USD 4.
-    const maria = computeLateFee([inst(2, 130, 50, "2026-12-01")], settings, "USD", "2026-12-02");
-    expect(maria.totalCents).toBe($(4));
+    expect(computeLateFee([inst(2, 130, 50, "2026-12-01")], weekly, "USD", "2026-12-02").totalCents).toBe($(4));
     // 9 días → 2 semanas → USD 8.
-    expect(computeLateFee([inst(2, 130, 50, "2026-11-23")], settings, "USD", "2026-12-02").totalCents).toBe($(8));
+    expect(computeLateFee([inst(2, 130, 50, "2026-11-23")], weekly, "USD", "2026-12-02").totalCents).toBe($(8));
+    expect(describeLateFeeRule(weekly, "USD")).toBe("5% por semana de atraso");
+  });
+  it("suma el recargo de cada cuota vencida y deja afuera la entrega inicial", () => {
+    const fee = computeLateFee(
+      [inst(0, 300_000, 0, "2026-11-01"), inst(1, 100_000, 0, "2026-11-10"), inst(2, 100_000, 40_000, "2026-11-25")],
+      once,
+      "ARS",
+      "2026-12-02",
+    );
+    expect(fee.lines.map((l) => [l.installmentNumber, l.feeCents])).toEqual([
+      [1, $(5_000)],
+      [2, $(3_000)],
+    ]);
+    expect(fee.totalCents).toBe($(8_000));
   });
   it("no cobra nada si está desactivado o no hay atraso", () => {
-    expect(computeLateFee([inst(2, 130, 0, "2026-11-01")], { ...settings, enabled: false }, "ARS", "2026-12-02").totalCents).toBe(0);
-    expect(computeLateFee([inst(2, 130, 0, "2026-12-02")], settings, "ARS", "2026-12-02").totalCents).toBe(0);
+    expect(computeLateFee([inst(2, 130, 0, "2026-11-01")], { ...once, enabled: false }, "ARS", "2026-12-02").totalCents).toBe(0);
+    expect(computeLateFee([inst(2, 130, 0, "2026-12-02")], once, "ARS", "2026-12-02").totalCents).toBe(0);
+    expect(describeLateFeeRule({ ...once, enabled: false }, "ARS")).toBe("Sin recargo por atraso");
   });
-  it("monto fijo por semana", () => {
+  it("monto fijo: una vez o por semana", () => {
+    const fixed: LateFeeSettings = { ...once, mode: "fixed" };
+    expect(computeLateFee([inst(2, 50_000, 0, "2026-11-20")], fixed, "ARS", "2026-12-02").totalCents).toBe($(5_000));
     expect(
-      computeLateFee([inst(2, 50_000, 0, "2026-11-20")], { ...settings, mode: "fixed" }, "ARS", "2026-12-02").totalCents,
+      computeLateFee([inst(2, 50_000, 0, "2026-11-20")], { ...fixed, per: "week" }, "ARS", "2026-12-02").totalCents,
     ).toBe($(10_000));
+    expect(describeLateFeeRule(fixed, "ARS")).toBe("$ 5.000 una sola vez");
   });
 });
 
@@ -170,7 +215,7 @@ describe("comisiones antifraude", () => {
   };
   const payment = (status: Payment["reconciliationStatus"]): Payment =>
     ({ id: "p", status: "valid", reconciliationStatus: status, collectedById: "lucas" }) as Payment;
-  const allocation: PaymentAllocation = { id: "a", paymentId: "p", installmentId: "i1", installmentNumber: 1, amountCents: $(50_000) };
+  const allocation: PaymentAllocation = { id: "a", paymentId: "p", installmentId: "i1", installmentNumber: 1, amountCents: $(50_000), settled: true };
   const nameOf = () => "Lucas";
 
   it("queda pendiente si la Cuota 1 está pagada pero sin rendir", () => {

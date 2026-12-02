@@ -1,65 +1,80 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { Slot } from "radix-ui"
+import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
+import { Slot } from "radix-ui";
+import type * as React from "react";
+import { cn } from "@/lib/utils";
 
+/**
+ * Jerarquía de botones, igual en toda la app:
+ *   primary       → la acción principal de la pantalla (una sola). Contraste de marca.
+ *   secondary     → alternativa. Contorno fino, mismo alto.
+ *   ghost         → terciaria. Solo texto.
+ *   danger        → peligrosa. Texto rojo; recién se rellena (`danger-solid`) en el paso de confirmación.
+ * Ningún botón mide menos de 48 px de alto.
+ */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-transparent font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,transform,opacity] duration-150 active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: "bg-ink text-on-ink shadow-card hover:bg-ink/85",
-        outline:
-          "border-line bg-surface text-ink hover:bg-field aria-expanded:bg-field",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "text-fg hover:bg-field hover:text-ink aria-expanded:bg-field",
-        destructive:
-          "bg-danger-tint text-danger-text hover:bg-danger-tint/70 focus-visible:ring-danger/30",
-        success: "bg-success-text text-white shadow-card hover:bg-success-text/90",
-        link: "text-primary underline-offset-4 hover:underline",
+        primary: "bg-ink text-on-ink hover:bg-ink/88",
+        secondary: "border-line bg-transparent text-fg hover:bg-field",
+        ghost: "text-fg hover:bg-field",
+        danger: "text-danger-text hover:bg-danger-tint",
+        "danger-solid": "bg-danger text-on-danger hover:bg-danger/88",
       },
       size: {
-        default: "h-11 gap-2 px-4 text-[15px]",
-        xs: "h-7 gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-9 gap-1.5 rounded-md px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
-        lg: "h-12 gap-2 px-5 text-base [&_svg:not([class*='size-'])]:size-5",
-        xl: "h-14 gap-2.5 rounded-xl px-6 text-lg font-semibold [&_svg:not([class*='size-'])]:size-6",
-        icon: "size-11",
-        "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-9 rounded-md",
-        "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-5",
+        sm: "h-12 px-4 text-[0.9375rem]",
+        md: "h-12 px-5 text-base",
+        lg: "h-14 px-6 text-[1.0625rem]",
+        icon: "size-12",
       },
+      block: { true: "w-full", false: "" },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+    defaultVariants: { variant: "primary", size: "md", block: false },
+  },
+);
+
+type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+    /** Muestra el giro de "trabajando" y bloquea el botón sin cambiarle el ancho. */
+    loading?: boolean;
+  };
 
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant,
+  size,
+  block,
   asChild = false,
+  loading = false,
+  disabled,
+  children,
+  type = "button",
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
-  const Comp = asChild ? Slot.Root : "button"
-
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, block }), className);
+  if (asChild) {
+    return (
+      <Slot.Root data-slot="button" className={classes} {...props}>
+        {children}
+      </Slot.Root>
+    );
+  }
   return (
-    <Comp
+    <button
       data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      type={type}
+      className={classes}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
-  )
+    >
+      {loading ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+      {children}
+    </button>
+  );
 }
 
-export { Button, buttonVariants }
+export { Button, buttonVariants };

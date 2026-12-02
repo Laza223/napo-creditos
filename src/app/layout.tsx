@@ -1,52 +1,47 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat } from "next/font/google";
-import type * as React from "react";
-import { DemoBar } from "@/components/demo/demo-bar";
-import { HydrationGate } from "@/components/demo/hydration-gate";
-import { InstallPwaBanner } from "@/components/demo/install-pwa-banner";
-import { DocumentViewer } from "@/components/shared/document-viewer";
-import { Toaster } from "@/components/ui/sonner";
-import { BRAND_SETTINGS, brandDisplayName } from "@/config/brand";
+import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Montserrat } from "next/font/google";
+import { AppProviders } from "@/components/shell/app-providers";
+import { BRAND_SETTINGS } from "@/config/brand";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-montserrat",
-  weight: ["500", "600", "700"],
-});
-
-const brand = brandDisplayName(BRAND_SETTINGS.brandName);
+// Atkinson Hyperlegible: diseñada para baja visión, distingue 0/O y 1/l/I (montos, alias, códigos).
+const atkinson = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-atkinson", display: "swap", adjustFontFallback: false });
+const atkinsonMono = Atkinson_Hyperlegible_Mono({ subsets: ["latin"], variable: "--font-atkinson-mono", display: "swap", adjustFontFallback: false });
+// Montserrat: la letra del logo. Solo para el logotipo y los títulos de los documentos.
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-montserrat", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: brand, template: `%s · ${brand}` },
-  description: `${BRAND_SETTINGS.tagline.replaceAll(" • ", ", ").toLowerCase()} — ${BRAND_SETTINGS.location}.`,
-  applicationName: brand,
-  appleWebApp: { capable: true, title: brand, statusBarStyle: "black-translucent" },
+  title: { default: BRAND_SETTINGS.brandName, template: `%s · ${BRAND_SETTINGS.brandName}` },
+  description: "Ventas en cuotas, préstamos y cobranzas: cuotas, recibos y caja en el celular.",
+  applicationName: BRAND_SETTINGS.brandName,
+  appleWebApp: { capable: true, title: "NAPO", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
-  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-AR" className={`${inter.variable} ${montserrat.variable}`}>
-      <body className="min-h-dvh">
-        <HydrationGate>
-          <DemoBar />
-          {children}
-          <DocumentViewer />
-          <InstallPwaBanner />
-        </HydrationGate>
-        <Toaster position="top-center" richColors={false} closeButton />
+    <html
+      lang="es-AR"
+      data-theme="noche"
+      data-portal="publico"
+      suppressHydrationWarning
+      className={`${atkinson.variable} ${atkinsonMono.variable} ${montserrat.variable}`}
+    >
+      <head>
+        {/* Deja el tema en <html> antes de pintar: sin parpadeo negro → blanco en el portal del cliente. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

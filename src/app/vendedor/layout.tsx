@@ -1,38 +1,36 @@
 "use client";
 
-import { HandCoins, Package, Users, Wallet } from "lucide-react";
-import type * as React from "react";
-import { RoleGate } from "@/components/demo/role-gate";
-import { OperationDrawers } from "@/components/shared/operation-forms";
-import { PortalShell, type NavItem } from "@/components/shared/portal-shell";
-import { QuickPaymentDrawer } from "@/components/shared/quick-payment-drawer";
-import { useCurrentMember, useDerived } from "@/store/demo-store";
-import { moneyInHandByCollector } from "@/store/selectors";
+import { HandCoins, House, Moon, Package, Sun, Users, Wallet } from "lucide-react";
+import { PortalShell } from "@/components/shell/portal-shell";
+import { usePrefs } from "@/store/prefs-store";
+import { ui } from "@/store/ui-store";
 
-function SellerShell({ children }: { children: React.ReactNode }) {
-  const member = useCurrentMember();
-  const inHand = useDerived((data) =>
-    member ? (moneyInHandByCollector(data).find((r) => r.collectorId === member.id)?.payments.length ?? 0) : 0,
-  );
-  const items: NavItem[] = [
-    { href: "/vendedor", label: "Cobros", icon: HandCoins, exact: true },
-    { href: "/vendedor/catalogo", label: "Catálogo", icon: Package },
-    { href: "/vendedor/clientes", label: "Clientes", icon: Users },
-    { href: "/vendedor/caja", label: "Mi Caja", icon: Wallet, badge: inHand || undefined },
-  ];
+export default function SellerLayout({ children }: LayoutProps<"/vendedor">) {
+  const sunMode = usePrefs((s) => s.sunMode);
+  const toggleSunMode = usePrefs((s) => s.toggleSunMode);
   return (
-    <PortalShell items={items} roleLabel="Vendedor" userName={member ? `${member.firstName} ${member.lastName}` : ""}>
+    <PortalShell
+      role="seller"
+      tabs={[
+        { href: "/vendedor", label: "Hoy", icon: House, exact: true },
+        { href: "/vendedor/clientes", label: "Clientes", icon: Users },
+        { href: "/vendedor/catalogo", label: "Catálogo", icon: Package },
+        { href: "/vendedor/caja", label: "Mi caja", icon: Wallet },
+      ]}
+      action={{ label: "Cobrar", icon: HandCoins, onClick: () => ui.show("collect", true) }}
+      headerRight={
+        <button
+          type="button"
+          onClick={toggleSunMode}
+          aria-pressed={sunMode}
+          className="flex h-12 shrink-0 items-center gap-2 rounded-xl px-3 text-[0.875rem] font-semibold text-fg hover:bg-field"
+        >
+          {sunMode ? <Moon className="size-5" aria-hidden /> : <Sun className="size-5" aria-hidden />}
+          {sunMode ? "Modo noche" : "Modo sol"}
+        </button>
+      }
+    >
       {children}
-      <QuickPaymentDrawer />
-      <OperationDrawers />
     </PortalShell>
-  );
-}
-
-export default function SellerLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <RoleGate role="seller">
-      <SellerShell>{children}</SellerShell>
-    </RoleGate>
   );
 }

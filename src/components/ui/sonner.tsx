@@ -1,44 +1,33 @@
 "use client";
 
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
-import type * as React from "react";
+import { CircleCheck, Info, LoaderCircle, OctagonX, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-const Toaster = ({ ...props }: ToasterProps) => {
+/** Avisos cortos. Los colores salen de los tokens del tema (ver globals.css). */
+function Toaster(props: ToasterProps) {
   return (
     <Sonner
-      theme="light"
-      className="toaster group"
+      position="top-center"
+      offset={56}
+      mobileOffset={52}
       icons={{
-        success: <CircleCheckIcon className="size-5 text-success-text" />,
-        info: <InfoIcon className="size-5" />,
-        warning: <TriangleAlertIcon className="size-5 text-warning-text" />,
-        error: <OctagonXIcon className="size-5 text-danger-text" />,
-        loading: <Loader2Icon className="size-5 animate-spin" />,
+        success: <CircleCheck className="size-5 text-success-text" />,
+        info: <Info className="size-5" />,
+        warning: <TriangleAlert className="size-5 text-warning-text" />,
+        error: <OctagonX className="size-5 text-danger-text" />,
+        loading: <LoaderCircle className="size-5 animate-spin" />,
       }}
-      style={
-        {
-          "--normal-bg": "#ffffff",
-          "--normal-text": "#3c3c3c",
-          "--normal-border": "#bebebe",
-          "--border-radius": "14px",
-        } as React.CSSProperties
-      }
       toastOptions={{
         classNames: {
-          toast: "cn-toast !text-[15px] !leading-snug",
+          toast: "!text-[0.9375rem] !leading-snug !shadow-lift",
+          title: "!font-semibold",
           description: "!text-fg-muted !text-sm",
+          actionButton: "!h-9 !rounded-lg !bg-ink !px-3 !text-sm !font-semibold !text-on-ink",
         },
       }}
       {...props}
     />
   );
-};
+}
 
 export { Toaster };

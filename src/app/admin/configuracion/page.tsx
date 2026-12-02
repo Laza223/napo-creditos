@@ -1,157 +1,178 @@
 "use client";
 
-import { Save } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
-import { Field, Segmented } from "@/components/shared/form-drawer";
-import { MoneyInput } from "@/components/shared/money-input";
-import { NapoLogo } from "@/components/shared/napo-logo";
-import { PageHeader } from "@/components/shared/portal-shell";
+import { MoneyField } from "@/components/money/money-field";
+import { Notice, PageHeader, Section } from "@/components/shared/bits";
+import { Field, Segmented, TextInput } from "@/components/shared/fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DeviceActions } from "@/components/views/caja-views";
+import { describeLateFeeRule } from "@/lib/business-rules";
 import { normalizeArPhone } from "@/lib/codes";
 import { handleResult } from "@/lib/feedback";
+import { cn } from "@/lib/utils";
 import { demoActions, useBrand } from "@/store/demo-store";
-import type { BrandSettings, LateFeeMode } from "@/types/domain";
+import { ui } from "@/store/ui-store";
+import type { BrandSettings, LateFeeMode, LateFeePer } from "@/types/domain";
 
-export default function SettingsPage() {
+export default function OwnerSettingsPage() {
   const brand = useBrand();
-  const [form, setForm] = useState<BrandSettings>(brand);
-  const set = (patch: Partial<BrandSettings>) => setForm((f) => ({ ...f, ...patch }));
-  const setFee = (patch: Partial<BrandSettings["lateFee"]>) => setForm((f) => ({ ...f, lateFee: { ...f.lateFee, ...patch } }));
+  // Si la configuración cambia por fuera (resetear la demo, deshacer), el formulario arranca de nuevo con esos datos.
+  return <SettingsForm key={JSON.stringify(brand)} brand={brand} />;
+}
 
-  function save() {
-    const whatsapp = normalizeArPhone(form.whatsapp) ?? form.whatsapp.replace(/\D/g, "");
-    let override = "";
-    if (form.demoWhatsappOverride.trim()) {
-      const normalized = normalizeArPhone(form.demoWhatsappOverride);
-      if (!normalized) {
-        toast.error("Revisá el número de prueba: va con código de área, sin 0 y sin 15.");
-        return;
-      }
-      override = normalized;
+function SettingsForm({ brand }: { brand: BrandSettings }) {
+  const [form, setForm] = useState<BrandSettings>(brand);
+  const [percent, setPercent] = useState(String(brand.lateFee.percentBps / 100).replace(".", ","));
+  const [error, setError] = useState<string | null>(null);
+  const dirty = JSON.stringify(form) !== JSON.stringify(brand) || percent !== String(brand.lateFee.percentBps / 100).replace(".", ",");
+
+  const text = (key: "brandName" | "slogan" | "location" | "transferAlias" | "transferHolder" | "whatsapp" | "demoWhatsappOverride" | "certificatePrefix") => ({
+    value: form[key],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: event.target.value })),
+  });
+  const setFee = (patch: Partial<BrandSettings["lateFee"]>) => setForm((current) => ({ ...current, lateFee: { ...current.lateFee, ...patch } }));
+
+  const save = () => {
+    const whatsapp = normalizeArPhone(form.whatsapp) ?? (/^549\d{10}$/.test(form.whatsapp) ? form.whatsapp : null);
+    if (!whatsapp) return setError("Revisá tu WhatsApp: va con código de área, sin 0 y sin 15. Ej.: 2323 412345");
+    const override = form.demoWhatsappOverride.trim() ? normalizeArPhone(form.demoWhatsappOverride) : "";
+    if (override === null) return setError("Revisá el número de prueba: va con código de área, sin 0 y sin 15.");
+    const percentBps = Math.round(Number(percent.replace(",", ".")) * 100);
+    if (form.lateFee.mode === "percent" && (!Number.isFinite(percentBps) || percentBps <= 0 || percentBps > 10_000)) {
+      return setError("El porcentaje de recargo tiene que ser un número entre 0,1 y 100.");
     }
-    const next = { ...form, whatsapp, demoWhatsappOverride: override };
-    if (handleResult(demoActions.updateBrandSettings(next), "Configuración guardada")) setForm(next);
-  }
+    setError(null);
+    const next: BrandSettings = {
+      ...form,
+      brandName: form.brandName.trim() || brand.brandName,
+      transferAlias: form.transferAlias.trim().toUpperCase(),
+      certificatePrefix: form.certificatePrefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || brand.certificatePrefix,
+      whatsapp,
+      demoWhatsappOverride: override,
+      lateFee: { ...form.lateFee, percentBps: form.lateFee.mode === "percent" ? percentBps : form.lateFee.percentBps },
+    };
+    const result = demoActions.updateBrandSettings(next);
+    if (handleResult(result, "Configuración guardada")) setForm(result.brand);
+  };
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6">
-      <PageHeader title="Configuración" description="Datos de la marca, cobros y recargo por atraso." />
+    <>
+      <PageHeader title="Configuración" subtitle="Los datos de tu negocio y las reglas de cobro." backHref="/admin" />
 
-      <section className="grid gap-4 rounded-2xl bg-surface p-5 shadow-card">
-        <div className="flex items-center gap-4">
-          <NapoLogo variant="full" brandName={form.brandName} tagline={form.tagline} slogan={form.slogan} className="size-24 shrink-0" />
-          <div>
-            <h2 className="font-display text-[17px] font-semibold text-ink">Marca</h2>
-            <p className="text-sm text-fg-muted">Se usa en la app, los recibos, los certificados y los WhatsApp.</p>
-          </div>
+      <Section title="Cómo te pagan">
+        <div className="flex flex-col gap-4">
+          <Field label="Alias para transferencias" hint="Es el que copia el cliente desde su celular.">
+            {({ id, describedBy }) => <TextInput id={id} aria-describedby={describedBy} className="font-mono uppercase" autoCapitalize="characters" autoComplete="off" {...text("transferAlias")} />}
+          </Field>
+          <Field label="Titular de la cuenta">{({ id }) => <TextInput id={id} autoComplete="off" {...text("transferHolder")} />}</Field>
+          <Field label="Tu WhatsApp" hint="Ahí te escriben los clientes cuando avisan que pagaron.">
+            {({ id, describedBy }) => <TextInput id={id} aria-describedby={describedBy} inputMode="tel" autoComplete="off" {...text("whatsapp")} />}
+          </Field>
         </div>
-        <Field label="Nombre" htmlFor="cfg-name">
-          <Input id="cfg-name" value={form.brandName} onChange={(e) => set({ brandName: e.target.value })} />
-        </Field>
-        <Field label="Bajada" htmlFor="cfg-tagline">
-          <Input id="cfg-tagline" value={form.tagline} onChange={(e) => set({ tagline: e.target.value })} />
-        </Field>
-        <Field label="Slogan" htmlFor="cfg-slogan">
-          <Input id="cfg-slogan" value={form.slogan} onChange={(e) => set({ slogan: e.target.value })} />
-        </Field>
-        <Field label="Ubicación" htmlFor="cfg-location">
-          <Input id="cfg-location" value={form.location} onChange={(e) => set({ location: e.target.value })} />
-        </Field>
-      </section>
+      </Section>
 
-      <section className="grid gap-4 rounded-2xl bg-surface p-5 shadow-card">
-        <div>
-          <h2 className="font-display text-[17px] font-semibold text-ink">Cobros</h2>
-          <p className="text-sm text-fg-muted">Lo que ven los clientes para pagarte sin intermediarios.</p>
+      <Section title="Recargo por atraso">
+        <div className="flex items-center gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3">
+          <label htmlFor="fee-enabled" className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold text-fg">Sugerir recargo en cuotas vencidas</span>
+            <span className="block text-[0.875rem] text-fg-muted">El cobrador siempre lo puede perdonar. Queda anotado en el recibo.</span>
+          </label>
+          <Switch id="fee-enabled" checked={form.lateFee.enabled} onCheckedChange={(enabled) => setFee({ enabled })} />
         </div>
-        <Field label="Alias para transferencias" htmlFor="cfg-alias" hint="Aparece con un botón grande de “Copiar” en el portal del cliente.">
-          <Input id="cfg-alias" value={form.transferAlias} onChange={(e) => set({ transferAlias: e.target.value.toUpperCase() })} className="num tracking-wide" />
-        </Field>
-        <Field label="Titular de la cuenta" htmlFor="cfg-holder">
-          <Input id="cfg-holder" value={form.transferHolder} onChange={(e) => set({ transferHolder: e.target.value })} />
-        </Field>
-        <Field label="WhatsApp del negocio" htmlFor="cfg-wa" hint="Adonde te escriben los clientes para avisar que pagaron.">
-          <Input id="cfg-wa" inputMode="tel" value={form.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} className="num" />
-        </Field>
-      </section>
-
-      <section className="grid gap-4 rounded-2xl bg-surface p-5 shadow-card">
-        <label className="flex items-start justify-between gap-4">
-          <span>
-            <span className="block font-display text-[17px] font-semibold text-ink">Recargo sugerido por atraso</span>
-            <span className="mt-0.5 block text-sm text-fg-muted">
-              Se calcula por semana (o fracción) de atraso sobre lo que falta de la cuota. Al cobrar siempre se puede cambiar o perdonar.
-            </span>
-          </span>
-          <Switch checked={form.lateFee.enabled} onCheckedChange={(enabled) => setFee({ enabled })} className="mt-1 scale-125" />
-        </label>
         {form.lateFee.enabled ? (
-          <div className="grid gap-4">
-            <Segmented<LateFeeMode>
-              ariaLabel="Tipo de recargo"
-              value={form.lateFee.mode}
-              onChange={(mode) => setFee({ mode })}
-              options={[
-                { value: "percent", label: "Porcentaje" },
-                { value: "fixed", label: "Monto fijo" },
-              ]}
-            />
+          <div className="mt-4 flex flex-col gap-4">
+            <div>
+              <p className="mb-2 text-[0.9375rem] font-semibold text-fg">Cómo se calcula</p>
+              <Segmented<LateFeeMode>
+                ariaLabel="Cómo se calcula el recargo"
+                value={form.lateFee.mode}
+                onChange={(mode) => setFee({ mode })}
+                options={[
+                  { value: "percent", label: "Porcentaje" },
+                  { value: "fixed", label: "Monto fijo" },
+                ]}
+              />
+            </div>
             {form.lateFee.mode === "percent" ? (
-              <Field label="Porcentaje por semana" htmlFor="cfg-pct">
-                <div className="flex h-12 items-center rounded-lg border border-line bg-surface px-3.5">
-                  <input
-                    id="cfg-pct"
-                    inputMode="decimal"
-                    value={String(form.lateFee.percentBps / 100).replace(".", ",")}
-                    onChange={(e) => {
-                      const value = Number(e.target.value.replace(",", ".").replace(/[^\d.]/g, ""));
-                      if (!Number.isNaN(value)) setFee({ percentBps: Math.round(Math.min(100, value) * 100) });
-                    }}
-                    className="num w-full bg-transparent text-lg font-semibold text-ink outline-none"
-                  />
-                  <span className="text-fg-subtle">%</span>
-                </div>
+              <Field label="Porcentaje sobre lo que falta de la cuota">
+                {({ id }) => (
+                  <div className="relative">
+                    <TextInput id={id} inputMode="decimal" value={percent} onChange={(event) => setPercent(event.target.value.replace(/[^\d,]/g, "").slice(0, 5))} className="num pr-10" />
+                    <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-fg-muted">%</span>
+                  </div>
+                )}
               </Field>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Por semana en pesos">
-                  <MoneyInput currency="ARS" valueCents={form.lateFee.fixedCents.ARS} onChangeCents={(v) => setFee({ fixedCents: { ...form.lateFee.fixedCents, ARS: v ?? 0 } })} />
+                <Field label="En pesos">
+                  {({ id }) => (
+                    <MoneyField id={id} currency="ARS" valueCents={form.lateFee.fixedCents.ARS} onChangeCents={(cents) => setFee({ fixedCents: { ...form.lateFee.fixedCents, ARS: cents ?? 0 } })} />
+                  )}
                 </Field>
-                <Field label="Por semana en dólares">
-                  <MoneyInput currency="USD" valueCents={form.lateFee.fixedCents.USD} onChangeCents={(v) => setFee({ fixedCents: { ...form.lateFee.fixedCents, USD: v ?? 0 } })} />
+                <Field label="En dólares">
+                  {({ id }) => (
+                    <MoneyField id={id} currency="USD" valueCents={form.lateFee.fixedCents.USD} onChangeCents={(cents) => setFee({ fixedCents: { ...form.lateFee.fixedCents, USD: cents ?? 0 } })} />
+                  )}
                 </Field>
               </div>
             )}
+            <div>
+              <p className="mb-2 text-[0.9375rem] font-semibold text-fg">Cuántas veces se cobra</p>
+              <Segmented<LateFeePer>
+                ariaLabel="Cuántas veces se cobra el recargo"
+                value={form.lateFee.per}
+                onChange={(per) => setFee({ per })}
+                options={[
+                  { value: "once", label: "Una sola vez" },
+                  { value: "week", label: "Por semana" },
+                ]}
+              />
+            </div>
+            <Notice tone="neutral">
+              Así queda: <strong className="text-fg">{describeLateFeeRule({ ...form.lateFee, percentBps: Math.round(Number(percent.replace(",", ".")) * 100) || 0 }, "ARS")}</strong>.
+              No cambia las cuotas: va en un renglón aparte del recibo.
+            </Notice>
           </div>
         ) : null}
-      </section>
+      </Section>
 
-      <section className="grid gap-4 rounded-2xl border border-dashed border-line bg-surface p-5">
-        <div>
-          <h2 className="font-display text-[17px] font-semibold text-ink">Número de prueba (solo demo)</h2>
-          <p className="text-sm text-fg-muted">
-            Los clientes de la demo tienen teléfonos inventados. Si ponés tu celular acá, todos los WhatsApp (recibos, recordatorios,
-            accesos) te llegan a vos.
-          </p>
+      <Section title="Tu marca">
+        <div className="flex flex-col gap-4">
+          <Field label="Nombre del negocio">{({ id }) => <TextInput id={id} autoComplete="off" {...text("brandName")} />}</Field>
+          <Field label="Lema">{({ id }) => <TextInput id={id} autoComplete="off" {...text("slogan")} />}</Field>
+          <Field label="Ciudad">{({ id }) => <TextInput id={id} autoComplete="off" {...text("location")} />}</Field>
+          <Field label="Prefijo de los certificados" hint={`Los Libre de Deuda salen como ${(form.certificatePrefix || "NAPO").toUpperCase()}-8K4M-29PQ.`}>
+            {({ id, describedBy }) => <TextInput id={id} aria-describedby={describedBy} className="font-mono uppercase" autoCapitalize="characters" autoComplete="off" maxLength={8} {...text("certificatePrefix")} />}
+          </Field>
         </div>
-        <Input
-          inputMode="tel"
-          placeholder="Ej.: 2323 412345"
-          value={form.demoWhatsappOverride}
-          onChange={(e) => set({ demoWhatsappOverride: e.target.value })}
-          className="num"
-          aria-label="Número de prueba para WhatsApp"
-        />
-      </section>
+      </Section>
 
-      <div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] z-10 lg:bottom-4">
-        <Button size="xl" className="w-full shadow-lift" onClick={save}>
-          <Save /> Guardar configuración
+      <Section title="Solo para la demo">
+        <Field label="Número de prueba para WhatsApp" optional hint="Si lo completás, todos los mensajes de la app salen a este número y no a los clientes de ejemplo.">
+          {({ id, describedBy }) => <TextInput id={id} aria-describedby={describedBy} inputMode="tel" autoComplete="off" placeholder="2323 412345" {...text("demoWhatsappOverride")} />}
+        </Field>
+        <Button variant="secondary" block className="mt-3" onClick={() => ui.show("demoMenu", true)}>
+          <RotateCcw aria-hidden />
+          Resetear o cambiar de perfil
+        </Button>
+      </Section>
+
+      <div className={cn("mt-6", dirty && "sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10")}>
+        {error ? (
+          <Notice tone="danger" className="mb-2 bg-danger-tint">
+            {error}
+          </Notice>
+        ) : null}
+        <Button size="lg" block disabled={!dirty} onClick={save} className="shadow-lift">
+          {dirty ? "Guardar cambios" : "No hay cambios para guardar"}
         </Button>
       </div>
-    </div>
+
+      <Section title="Este celular">
+        <DeviceActions />
+      </Section>
+    </>
   );
 }

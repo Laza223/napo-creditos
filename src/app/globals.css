@@ -3,57 +3,106 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Sistema de diseño de NAPO CRÉDITOS — tema claro profesional.
+ * Sistema de diseño de NAPO CRÉDITOS.
  *
- * Paleta de grises de la marca: #E4E4E5 · #BEBEBE · #949494 · #7A7A7A · #545454 · #3C3C3C.
- * El negro del logo queda para la marca (header, botón principal, documentos).
- * Verde, ámbar y rojo existen SOLO para estados de plata (pagado, en mano, vencido).
+ * Una marca, dos temas (atributo `data-theme`):
+ *   noche → negro puro del logo, superficies grafito, texto blanco. Dueño y Vendedor.
+ *   papel → blanco, tinta negra. Cliente, recibos, certificado, verificación y "Modo sol".
  *
- * Todos los colores salen de variables en :root. Para sumar modo oscuro más adelante
- * alcanza con otro bloque de variables ([data-theme="dark"]), sin tocar componentes.
+ * El color tiene un solo significado: el estado de la plata.
+ *   ink      → marca y acción principal (blanco sobre negro / negro sobre papel)
+ *   success  → cobrado y rendido, cuota pagada, al día, comisión habilitada
+ *   warning  → plata en tránsito: en mano, pago parcial, esperando confirmación
+ *   danger   → vencido, anulado, revocado, acción peligrosa
+ * Cada estado tiene 3 formas: relleno (`bg-success`), texto (`text-success-text`) y fondo suave (`bg-success-tint`).
  *
- * Clases:
- *   bg-canvas (fondo de página), bg-surface (cards), bg-elevated (drawers/modales), bg-field (tracks/chips)
- *   border-hairline (divisores), border-line (bordes de inputs y cards), border-focus
- *   text-ink (negro de marca: cifras y títulos), text-fg (texto), text-fg-muted, text-fg-subtle, text-fg-faint
- *   bg-ink + text-on-ink (botón principal y header)
- *   success / warning / danger: -fill (relleno), -text (texto legible), -tint (fondo suave)
+ * Los valores de cada tema están entre las marcas "tokens:" para que el test de contraste
+ * (src/app/tokens.test.ts) los lea de acá: este archivo es la única fuente de verdad.
  */
 
-@custom-variant dark (&:is([data-theme="dark"] *));
+@custom-variant dark (&:is([data-theme="noche"] *));
 
-:root {
+/* tokens:noche */
+:root,
+[data-theme="noche"] {
+  color-scheme: dark;
+
+  --napo-canvas: #000000;
+  --napo-surface: #0e0e10;
+  --napo-elevated: #17171a;
+  --napo-field: #202024;
+  --napo-hairline: #26262b;
+  --napo-line: #6b6b73;
+
+  --napo-ink: #ffffff;
+  --napo-on-ink: #000000;
+  --napo-fg: #f4f4f5;
+  --napo-fg-muted: #b8b8bf;
+  --napo-fg-subtle: #9c9ca5;
+  --napo-fg-faint: #74747d;
+
+  --napo-success: #10b981;
+  --napo-success-text: #34d399;
+  --napo-success-tint: #06281e;
+  --napo-on-success: #00130c;
+  --napo-warning: #f59e0b;
+  --napo-warning-text: #fbbf24;
+  --napo-warning-tint: #2b1d03;
+  --napo-on-warning: #1c1200;
+  --napo-danger: #dc2626;
+  --napo-danger-text: #f87171;
+  --napo-danger-tint: #2d0f0f;
+  --napo-on-danger: #ffffff;
+
+  --napo-shadow-card: 0 0 0 0 transparent;
+  --napo-shadow-lift: 0 18px 40px -16px rgb(0 0 0 / 0.9), 0 2px 8px 0 rgb(0 0 0 / 0.6);
+  --napo-shadow-sheet: 0 -20px 48px -20px rgb(0 0 0 / 0.95);
+  --napo-scrim: rgb(0 0 0 / 0.72);
+}
+/* tokens:end */
+
+/* tokens:papel */
+[data-theme="papel"] {
   color-scheme: light;
 
-  /* Base */
-  --napo-canvas: #e4e4e5;
+  --napo-canvas: #f5f5f6;
   --napo-surface: #ffffff;
   --napo-elevated: #ffffff;
-  --napo-field: #ededee;
-  --napo-hairline: #e4e4e5;
-  --napo-line: #bebebe;
-  --napo-focus: #545454;
+  --napo-field: #efeff1;
+  --napo-hairline: #e2e2e5;
+  --napo-line: #85858c;
 
-  /* Texto */
   --napo-ink: #000000;
   --napo-on-ink: #ffffff;
-  --napo-fg: #3c3c3c;
-  --napo-fg-muted: #545454;
-  --napo-fg-subtle: #7a7a7a;
-  --napo-fg-faint: #949494;
+  --napo-fg: #111113;
+  --napo-fg-muted: #3d3d44;
+  --napo-fg-subtle: #4d4d54;
+  --napo-fg-faint: #8a8a92;
 
-  /* Estados de plata: relleno (marca), texto (contraste AA sobre blanco) y tinte */
-  --napo-success: #10b981;
-  --napo-success-text: #047857;
-  --napo-success-tint: #e8f7f0;
-  --napo-warning: #f59e0b;
-  --napo-warning-text: #a35404;
-  --napo-warning-tint: #fdf4e2;
-  --napo-danger: #ef4444;
-  --napo-danger-text: #b91c1c;
-  --napo-danger-tint: #fdecec;
+  --napo-success: #047857;
+  --napo-success-text: #064e3b;
+  --napo-success-tint: #e3f5ec;
+  --napo-on-success: #ffffff;
+  --napo-warning: #b45309;
+  --napo-warning-text: #713108;
+  --napo-warning-tint: #fdf1d7;
+  --napo-on-warning: #ffffff;
+  --napo-danger: #b91c1c;
+  --napo-danger-text: #8f1717;
+  --napo-danger-tint: #fde8e8;
+  --napo-on-danger: #ffffff;
 
-  /* shadcn */
+  --napo-shadow-card: 0 1px 2px 0 rgb(17 17 19 / 0.05), 0 6px 16px -8px rgb(17 17 19 / 0.14);
+  --napo-shadow-lift: 0 16px 36px -14px rgb(17 17 19 / 0.32), 0 2px 6px 0 rgb(17 17 19 / 0.1);
+  --napo-shadow-sheet: 0 -16px 40px -18px rgb(17 17 19 / 0.35);
+  --napo-scrim: rgb(17 17 19 / 0.5);
+}
+/* tokens:end */
+
+/* Variables que esperan las primitivas de shadcn. Se redeclaran en cada tema para que
+   se resuelvan con los valores de ese tema (un recibo en papel dentro de un portal negro). */
+:root,
+[data-theme] {
   --background: var(--napo-canvas);
   --foreground: var(--napo-fg);
   --card: var(--napo-surface);
@@ -63,16 +112,17 @@
   --primary: var(--napo-ink);
   --primary-foreground: var(--napo-on-ink);
   --secondary: var(--napo-field);
-  --secondary-foreground: var(--napo-ink);
+  --secondary-foreground: var(--napo-fg);
   --muted: var(--napo-field);
   --muted-foreground: var(--napo-fg-muted);
   --accent: var(--napo-field);
-  --accent-foreground: var(--napo-ink);
+  --accent-foreground: var(--napo-fg);
   --destructive: var(--napo-danger-text);
-  --border: var(--napo-line);
+  --border: var(--napo-hairline);
   --input: var(--napo-line);
-  --ring: var(--napo-focus);
+  --ring: var(--napo-ink);
   --radius: 0.75rem;
+  color: var(--napo-fg);
 }
 
 @theme {
@@ -82,30 +132,45 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* Tipografías: next/font define --font-montserrat y --font-inter en <html> */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-montserrat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-display);
+  /* next/font deja estas variables en <html> (src/app/layout.tsx). */
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-montserrat), var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
 
   --shadow-*: initial;
-  --shadow-card: 0 1px 2px 0 rgb(60 60 60 / 0.06), 0 4px 14px -6px rgb(60 60 60 / 0.12);
-  --shadow-lift: 0 10px 30px -10px rgb(0 0 0 / 0.28), 0 2px 6px 0 rgb(0 0 0 / 0.08);
-  --shadow-sheet: 0 -12px 36px -16px rgb(0 0 0 / 0.3);
 
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --default-transition-duration: 180ms;
   --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --animate-rise: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-rise: rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-stamp: stamp 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.98);
-      filter: blur(4px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes stamp {
+    0% {
+      opacity: 0;
+      transform: scale(1.35) rotate(-10deg);
+      filter: blur(3px);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(0.96) rotate(-6deg);
       filter: none;
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(-6deg);
     }
   }
 }
@@ -117,7 +182,6 @@
   --color-field: var(--napo-field);
   --color-hairline: var(--napo-hairline);
   --color-line: var(--napo-line);
-  --color-focus: var(--napo-focus);
   --color-ink: var(--napo-ink);
   --color-on-ink: var(--napo-on-ink);
   --color-fg: var(--napo-fg);
@@ -127,12 +191,16 @@
   --color-success: var(--napo-success);
   --color-success-text: var(--napo-success-text);
   --color-success-tint: var(--napo-success-tint);
+  --color-on-success: var(--napo-on-success);
   --color-warning: var(--napo-warning);
   --color-warning-text: var(--napo-warning-text);
   --color-warning-tint: var(--napo-warning-tint);
+  --color-on-warning: var(--napo-on-warning);
   --color-danger: var(--napo-danger);
   --color-danger-text: var(--napo-danger-text);
   --color-danger-tint: var(--napo-danger-tint);
+  --color-on-danger: var(--napo-on-danger);
+  --color-scrim: var(--napo-scrim);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -152,26 +220,41 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+
+  --shadow-card: var(--napo-shadow-card);
+  --shadow-lift: var(--napo-shadow-lift);
+  --shadow-sheet: var(--napo-shadow-sheet);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.34);
+  --radius-2xl: calc(var(--radius) * 1.67);
+  --radius-3xl: calc(var(--radius) * 2.34);
 }
 
 @layer base {
   * {
-    @apply border-line outline-ring/50;
+    @apply border-hairline;
   }
   html {
     @apply bg-canvas font-sans text-fg antialiased;
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    scrollbar-color: var(--napo-line) transparent;
+    scrollbar-width: thin;
+  }
+  /* El portal del cliente arranca con letra más grande; "Letra más grande" la sube otro paso.
+     Todo está medido en rem, así que la pantalla entera crece junta. */
+  html[data-portal="cliente"] {
+    font-size: 112.5%;
+  }
+  html[data-portal="cliente"][data-text="grande"] {
+    font-size: 128%;
   }
   body {
     @apply min-h-dvh bg-canvas text-fg;
+    overscroll-behavior-y: none;
   }
   ::selection {
     background: var(--napo-ink);
@@ -181,16 +264,21 @@
   textarea {
     caret-color: var(--napo-ink);
   }
-  input::placeholder,
-  textarea::placeholder {
+  ::placeholder {
     color: var(--napo-fg-subtle);
+    opacity: 1;
   }
   :focus-visible {
     outline: 2px solid var(--napo-ink);
     outline-offset: 2px;
   }
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
   button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
   h1,
@@ -198,19 +286,24 @@
   h3 {
     text-wrap: balance;
   }
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--napo-line) transparent;
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    text-underline-offset: 0.2em;
   }
 }
 
 @layer utilities {
+  /* Cifras de plata: mismo ancho por dígito para que las columnas no bailen. */
   .num {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums lining-nums;
   }
   .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: max(env(safe-area-inset-bottom), 0px);
+  }
+  .pt-safe {
+    padding-top: max(env(safe-area-inset-top), 0px);
   }
   .no-scrollbar {
     scrollbar-width: none;
@@ -220,7 +313,30 @@
   }
 }
 
-/* Impresión: solo sale la hoja del recibo o del certificado. */
+/* Toasts (sonner) con los tokens del tema. */
+[data-sonner-toaster] {
+  --normal-bg: var(--napo-elevated);
+  --normal-text: var(--napo-fg);
+  --normal-border: var(--napo-line);
+  --border-radius: 14px;
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Impresión: solo sale la copia del recibo o del certificado (ver PrintCopy en documents.tsx). */
+.print-only {
+  display: none;
+}
 @media print {
   @page {
     margin: 12mm;
@@ -229,22 +345,16 @@
   body {
     background: #ffffff !important;
   }
-  body * {
-    visibility: hidden !important;
+  body > *:not(.print-only) {
+    display: none !important;
   }
-  [data-print-root],
-  [data-print-root] * {
-    visibility: visible !important;
-  }
-  [data-print-root] {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
-    box-shadow: none !important;
+  .print-only {
+    display: block !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  [data-print-hide] {
-    display: none !important;
+  .print-only > article {
+    border-radius: 0;
+    box-shadow: none;
   }
 }

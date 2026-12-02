@@ -1,188 +1,156 @@
 "use client";
 
-import { ChevronDown, HandCoins, Landmark, ScrollText, Wallet } from "lucide-react";
+import { BadgeDollarSign, CircleCheck, Landmark, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
-import { OwnerTransferList } from "@/components/admin/owner-transfers";
-import { EmptyState } from "@/components/shared/bits";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Segmented } from "@/components/shared/form-drawer";
-import { Money, MoneyPair } from "@/components/shared/money";
-import { PaymentRow } from "@/components/shared/payment-row";
-import { PageHeader } from "@/components/shared/portal-shell";
+import { MoneyStack } from "@/components/money/money";
+import { EmptyState, Initials, Notice, PageHeader, Section } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
-import { formatDateTime } from "@/lib/dates";
-import { handleResult } from "@/lib/feedback";
-import { formatMoney } from "@/lib/money";
+import { HandoverHistory, PaymentRows } from "@/components/views/caja-views";
+import { CommissionCard } from "@/components/views/commission-card";
+import { TransferCard } from "@/components/views/owner-inbox";
+import { formatByCurrency } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { demoActions, useDemoData } from "@/store/demo-store";
-import { moneyInHandByCollector, pendingOwnerTransfers, teamMember, type MoneyInHandRow } from "@/store/selectors";
+import { useDemoData, useToday } from "@/store/demo-store";
+import { commissionRows, commissionTotals, fullName, handoverRows, moneyInHandByCollector, ownerInbox } from "@/store/selectors";
+import { ui } from "@/store/ui-store";
 
-type Tab = "hand" | "transfers" | "history";
+type Tab = "hand" | "transfers" | "commissions" | "handovers";
 
-export default function CashPage() {
+export default function OwnerCashPage() {
   const data = useDemoData();
+  const today = useToday();
   const [tab, setTab] = useState<Tab>("hand");
-  const hand = useMemo(() => moneyInHandByCollector(data), [data]);
-  const transfers = useMemo(() => pendingOwnerTransfers(data), [data]);
-  const handovers = useMemo(() => [...data.handovers].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)), [data.handovers]);
+
+  const inHand = useMemo(() => moneyInHandByCollector(data), [data]);
+  const transfers = useMemo(() => ownerInbox(data, today).transfers, [data, today]);
+  const commissions = useMemo(() => commissionRows(data), [data]);
+  const handovers = useMemo(() => handoverRows(data), [data]);
+  const eligibleCount = commissions.filter((row) => row.commission.status === "eligible").length;
+
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: "hand", label: "En mano", count: inHand.length },
+    { id: "transfers", label: "Transferencias", count: transfers.length },
+    { id: "commissions", label: "Comisiones", count: eligibleCount },
+    { id: "handovers", label: "Rendiciones", count: 0 },
+  ];
 
   return (
-    <div className="grid gap-5">
-      <PageHeader title="Rendición de caja" description="Lo que juntaron los cobradores y lo que entró directo a tu cuenta." />
-      <Segmented<Tab>
-        ariaLabel="Sección de caja"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: "hand", label: <TabLabel label="En mano" count={hand.length} /> },
-          { value: "transfers", label: <TabLabel label="Transferencias" count={transfers.length} /> },
-          { value: "history", label: "Historial" },
-        ]}
-      />
+    <>
+      <PageHeader title="Caja" subtitle="Dónde está tu plata y qué les debés a los vendedores." />
 
-      {tab === "hand" ? (
-        hand.length ? (
-          <ul className="grid gap-4 lg:grid-cols-2">
-            {hand.map((row) => (
-              <CollectorCard key={row.collectorId} row={row} />
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={Wallet} title="Nadie tiene plata sin rendir" description="Cuando un cobrador cobre en efectivo o a su cuenta, aparece acá." />
-        )
-      ) : null}
-
-      {tab === "transfers" ? (
-        transfers.length ? (
-          <div className="grid gap-3">
-            <p className="text-[15px] text-fg-muted">
-              Pagos que los vendedores marcaron como “transferencia directa al dueño”. Fijate en tu homebanking y confirmá.
-            </p>
-            <OwnerTransferList payments={transfers} />
-          </div>
-        ) : (
-          <EmptyState icon={Landmark} title="No hay transferencias para validar" />
-        )
-      ) : null}
-
-      {tab === "history" ? (
-        handovers.length ? (
-          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl bg-surface shadow-card">
-            {handovers.map((handover) => (
-              <li key={handover.id} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div>
-                  <p className="font-semibold text-ink">
-                    <span className="num">{handover.code}</span> · {teamMember(data, handover.collectorId)?.firstName}
-                  </p>
-                  <p className="num text-sm text-fg-muted">
-                    {formatDateTime(handover.createdAt)} · {handover.paymentIds.length} recibos · recibió{" "}
-                    {teamMember(data, handover.receivedById)?.firstName}
-                  </p>
-                </div>
-                <div className="grid gap-0.5 sm:text-right">
-                  {(["ARS", "USD"] as const).map((currency) => {
-                    const t = handover.totals[currency];
-                    if (!t.cashCents && !t.transferCents) return null;
-                    return (
-                      <p key={currency} className="text-sm text-fg-muted">
-                        <Money cents={t.cashCents + t.transferCents} currency={currency} className="text-[15px] font-semibold text-ink" />{" "}
-                        <span className="text-xs">
-                          (efectivo <span className="num">{formatMoney(t.cashCents, currency)}</span> · transferencia{" "}
-                          <span className="num">{formatMoney(t.transferCents, currency)}</span>)
-                        </span>
-                      </p>
-                    );
-                  })}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={ScrollText} title="Todavía no hay rendiciones" />
-        )
-      ) : null}
-    </div>
-  );
-}
-
-function TabLabel({ label, count }: { label: string; count: number }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {label}
-      {count ? <span className="num rounded-full bg-warning px-1.5 text-xs font-semibold text-black">{count}</span> : null}
-    </span>
-  );
-}
-
-function CollectorCard({ row }: { row: MoneyInHandRow }) {
-  const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const name = row.collector ? `${row.collector.firstName} ${row.collector.lastName}`.trim() : "Cobrador";
-
-  return (
-    <li className="overflow-hidden rounded-2xl bg-surface shadow-card">
-      <div className="p-5">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-full bg-warning-tint text-warning-text">
-            <HandCoins className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[17px] font-semibold text-ink">{name}</p>
-            <p className="text-sm text-fg-muted">
-              <span className="num">{row.payments.length}</span> cobros sin rendir
-            </p>
-          </div>
-        </div>
-        <MoneyPair value={row.total} stacked className="mt-4 font-display text-3xl font-semibold text-ink" usdClassName="text-2xl" />
-        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-field p-3 text-sm">
-          <div>
-            <dt className="text-fg-muted">Efectivo</dt>
-            <dd>
-              <MoneyPair value={row.cash} stacked className="font-semibold text-ink" />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-fg-muted">Transferencia a su cuenta</dt>
-            <dd>
-              <MoneyPair value={row.transfer} stacked className="font-semibold text-ink" />
-            </dd>
-          </div>
-        </dl>
-        <div className="mt-4 grid gap-2 sm:grid-cols-[auto_1fr]">
-          <Button variant="ghost" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            Ver cobros <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-          </Button>
-          <Button size="lg" onClick={() => setConfirm(true)}>
-            Recibir y rendir caja
-          </Button>
-        </div>
+      <div role="tablist" aria-label="Secciones de la caja" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+        {tabs.map((item) => {
+          const selected = item.id === tab;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "flex h-12 shrink-0 items-center gap-2 rounded-full border px-4 text-[0.9375rem] font-semibold transition-colors",
+                selected ? "border-ink bg-ink text-on-ink" : "border-line text-fg hover:bg-field",
+              )}
+            >
+              {item.label}
+              {item.count > 0 ? (
+                <span
+                  className={cn(
+                    "num grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.75rem] leading-none font-bold",
+                    selected ? "bg-on-ink text-ink" : "bg-warning text-on-warning",
+                  )}
+                >
+                  {item.count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
-      {open ? (
-        <ul className="divide-y divide-hairline border-t border-hairline">
-          {row.payments.map((payment) => (
-            <PaymentRow key={payment.id} payment={payment} />
-          ))}
-        </ul>
-      ) : null}
-      <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title={`¿Recibiste la plata de ${row.collector?.firstName ?? "este cobrador"}?`}
-        description={
-          <>
-            Se registra una rendición que no se puede editar por <MoneyPair value={row.total} className="font-semibold text-ink" /> (
-            {row.payments.length} recibos). Su plata en mano vuelve a cero y se revisan sus comisiones.
-          </>
-        }
-        confirmLabel="Sí, recibí la plata"
-        onConfirm={() =>
-          handleResult(
-            demoActions.handoverCash({ collectorId: row.collectorId }),
-            (r) => `Rendición ${r.handover.code} registrada`,
-            `${row.collector?.firstName ?? "El cobrador"} quedó con $ 0 en mano.`,
+
+      <div className="mt-5" role="tabpanel">
+        {tab === "hand" ? (
+          inHand.length === 0 ? (
+            <EmptyState icon={Wallet} title="Todo rendido">
+              Ningún cobrador tiene plata tuya en la mano. Cuando cobren en efectivo, aparece acá.
+            </EmptyState>
+          ) : (
+            <div className="flex flex-col gap-6">
+              {inHand.map((row) => (
+                <section key={row.collectorId}>
+                  <div className="rounded-2xl border border-hairline bg-surface p-4">
+                    <div className="flex items-start gap-3">
+                      <Initials name={fullName(row.collector)} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-semibold text-fg">{fullName(row.collector)}</p>
+                        <p className="text-[0.875rem] text-fg-muted">Tiene en la mano</p>
+                      </div>
+                      <MoneyStack value={row.total} className="items-end" rowClassName="text-[1.625rem] leading-tight font-bold text-fg" />
+                    </div>
+                    <Button block className="mt-3" onClick={() => ui.show("handover", row.collectorId)}>
+                      Rendir la caja de {row.collector?.firstName ?? "el cobrador"}
+                    </Button>
+                  </div>
+                  <div className="mt-3">
+                    <PaymentRows payments={row.payments} />
+                  </div>
+                </section>
+              ))}
+            </div>
           )
-        }
-      />
-    </li>
+        ) : null}
+
+        {tab === "transfers" ? (
+          transfers.length === 0 ? (
+            <EmptyState icon={Landmark} title="No hay transferencias por confirmar">
+              Cuando un cobrador cargue un pago que el cliente transfirió directo a tu alias, lo confirmás acá.
+            </EmptyState>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <Notice tone="warning">Antes de tocar “La recibí”, fijate en tu banco que la plata haya entrado.</Notice>
+              {transfers.map((context) => (
+                <TransferCard key={context.payment.id} context={context} />
+              ))}
+            </div>
+          )
+        ) : null}
+
+        {tab === "commissions" ? (
+          commissions.length === 0 ? (
+            <EmptyState icon={BadgeDollarSign} title="Todavía no hay comisiones">
+              Cada venta o préstamo de un vendedor genera una: por defecto, la Cuota 1.
+            </EmptyState>
+          ) : (
+            <>
+              <dl className="mb-4 divide-y divide-hairline rounded-2xl border border-hairline bg-surface px-4">
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-[0.9375rem] text-fg">Para liquidar ahora</dt>
+                  <dd className="num text-lg font-bold text-success-text">{formatByCurrency(commissionTotals(commissions, "eligible"))}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-[0.9375rem] text-fg">Pendientes</dt>
+                  <dd className="num text-lg font-bold text-fg">{formatByCurrency(commissionTotals(commissions, "pending"))}</dd>
+                </div>
+              </dl>
+              <Notice tone="neutral" icon={CircleCheck} className="mb-4">
+                Una comisión se habilita sola cuando la Cuota 1 está pagada y esa plata ya te la rindieron.
+              </Notice>
+              <div className="flex flex-col gap-3">
+                {commissions.map((row) => (
+                  <CommissionCard key={row.commission.id} row={row} owner />
+                ))}
+              </div>
+            </>
+          )
+        ) : null}
+
+        {tab === "handovers" ? (
+          <Section>
+            <HandoverHistory rows={handovers} showCollector />
+          </Section>
+        ) : null}
+      </div>
+    </>
   );
 }

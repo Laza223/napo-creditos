@@ -1,113 +1,106 @@
 "use client";
 
-import { Package, ShoppingBag } from "lucide-react";
-import { useMemo, useState } from "react";
-import { CATEGORY_SINGULAR, EmptyState, ProductThumb, SearchInput, WhatsAppButton } from "@/components/shared/bits";
-import { Segmented } from "@/components/shared/form-drawer";
-import { PlanList } from "@/components/shared/plan-list";
-import { PageHeader } from "@/components/shared/portal-shell";
+import { MessageCircle, Package } from "lucide-react";
+import { useMemo } from "react";
+import { EmptyState, PageHeader, StatusPill } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
-import { catalogMessage, whatsappUrl } from "@/lib/whatsapp";
-import { useDemoData } from "@/store/demo-store";
-import { useUi } from "@/store/ui-store";
-import type { ProductCategory } from "@/types/domain";
+import { FREQUENCY_PLURAL, planInstallmentCents } from "@/lib/business-rules";
+import { CATEGORY_LABEL } from "@/lib/labels";
+import { formatMoney } from "@/lib/money";
+import { catalogMessage, openWhatsapp, whatsappUrl } from "@/lib/whatsapp";
+import { useBrand, useDemoData } from "@/store/demo-store";
+import { sellerCatalog } from "@/store/selectors";
+import { ui } from "@/store/ui-store";
 
-type Filter = "all" | ProductCategory;
-
-/**
- * Catálogo en vivo del vendedor. REGLA: nunca muestra costo ni margen del dueño,
- * solo productos activos con stock.
- */
+/** Catálogo del vendedor: planes y precios para mostrar y compartir. El costo no llega a esta pantalla. */
 export default function SellerCatalogPage() {
   const data = useDemoData();
-  const openSale = useUi((s) => s.openSale);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
-
-  const products = useMemo(
-    () =>
-      data.products
-        .filter((p) => p.active && p.stock > 0)
-        .filter((p) => filter === "all" || p.category === filter)
-        .filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())),
-    [data.products, filter, query],
-  );
+  const brand = useBrand();
+  const catalog = useMemo(() => sellerCatalog(data), [data]);
 
   return (
-    <div className="grid gap-5">
-      <PageHeader title="Catálogo" description="Lo que hay en stock hoy, con los planes listos para pasar." />
-      <SearchInput value={query} onChange={setQuery} placeholder="Buscar producto" />
-      <div className="overflow-x-auto no-scrollbar">
-        <div className="min-w-[440px]">
-          <Segmented<Filter>
-            ariaLabel="Rubro"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: "all", label: "Todos" },
-              { value: "vehiculo", label: "Vehículos" },
-              { value: "celular", label: "Celulares" },
-              { value: "electrodomestico", label: "Electro" },
-            ]}
-          />
-        </div>
-      </div>
-
-      {products.length === 0 ? (
-        <EmptyState icon={Package} title="No hay productos para mostrar" description="Probá con otro rubro o búsqueda." />
+    <>
+      <PageHeader title="Catálogo" subtitle="Lo que hay para vender hoy, con sus planes." />
+      {catalog.length === 0 ? (
+        <EmptyState icon={Package} title="No hay productos a la venta">
+          Cuando el dueño cargue productos, aparecen acá con sus planes.
+        </EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {products.map((product) => {
-            const plans = data.plans.filter((p) => p.productId === product.id);
-            const share = whatsappUrl(
-              null,
-              catalogMessage({
-                brand: data.brand,
-                productName: product.name,
-                identifierLabel: product.identifierLabel,
-                identifier: product.identifier,
-                currency: product.currency,
-                plans,
-              }),
-              data.brand,
-            );
+        <div className="flex flex-col gap-3">
+          {catalog.map(({ product, plans }) => {
+            const out = product.stock < 1;
             return (
-              <li key={product.id} className="flex flex-col rounded-2xl bg-surface p-4 shadow-card">
-                <div className="flex gap-4">
-                  <ProductThumb category={product.category} imageDataUrl={product.imageDataUrl} name={product.name} className="size-24 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold tracking-[0.1em] text-fg-subtle uppercase">
-                      {CATEGORY_SINGULAR[product.category]}
-                    </p>
-                    <h2 className="mt-0.5 font-display text-[17px] leading-snug font-semibold text-ink">{product.name}</h2>
-                    <p className="mt-1 text-sm text-fg-muted">
-                      {product.stock === 1 ? (
-                        <span className="font-medium text-warning-text">¡Queda 1!</span>
-                      ) : (
+              <article key={product.id} className="rounded-2xl border border-hairline bg-surface p-4">
+                <div className="flex items-start gap-3">
+                  {product.imageDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={product.imageDataUrl} alt="" className="size-16 shrink-0 rounded-xl border border-hairline object-cover" />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg leading-tight font-semibold text-fg">{product.name}</h2>
+                    <p className="mt-0.5 text-[0.875rem] text-fg-muted">
+                      {CATEGORY_LABEL[product.category]}
+                      {product.identifier ? (
                         <>
-                          Stock: <span className="num font-medium text-ink">{product.stock}</span>
+                          {" "}
+                          · {product.identifierLabel} <span className="font-mono">{product.identifier}</span>
                         </>
-                      )}
+                      ) : null}
                     </p>
-                    {product.identifier ? (
-                      <p className="num mt-0.5 truncate text-sm text-fg-subtle">
-                        {product.identifierLabel}: {product.identifier}
-                      </p>
-                    ) : null}
                   </div>
+                  <StatusPill tone={out ? "danger" : product.stock === 1 ? "warning" : "success"} icon={null}>
+                    {out ? "Sin stock" : product.stock === 1 ? "Queda 1" : `Quedan ${product.stock}`}
+                  </StatusPill>
                 </div>
-                <PlanList plans={plans} currency={product.currency} className="mt-4" />
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <WhatsAppButton url={share}>Compartir</WhatsAppButton>
-                  <Button onClick={() => openSale({ productId: product.id })}>
-                    <ShoppingBag /> Vender
+
+                <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+                  {plans.map((plan) => (
+                    <li key={plan.id} className="py-2.5">
+                      <p className="text-base font-semibold text-fg">
+                        {plan.installmentsCount} cuotas {FREQUENCY_PLURAL[plan.frequency]} de{" "}
+                        <span className="num">{formatMoney(planInstallmentCents(plan), product.currency)}</span>
+                      </p>
+                      <p className="text-[0.875rem] text-fg-muted">
+                        {plan.downPaymentCents > 0 ? `Entrega de ${formatMoney(plan.downPaymentCents, product.currency)} · ` : "Sin entrega · "}
+                        total {formatMoney(plan.totalCents, product.currency)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button
+                    variant="secondary"
+                    block
+                    onClick={() =>
+                      openWhatsapp(
+                        whatsappUrl(
+                          null,
+                          catalogMessage({
+                            brand,
+                            productName: product.name,
+                            identifierLabel: null,
+                            identifier: null,
+                            currency: product.currency,
+                            plans,
+                          }),
+                        ),
+                      )
+                    }
+                  >
+                    <MessageCircle aria-hidden />
+                    Compartir
+                  </Button>
+                  <Button block disabled={out} onClick={() => ui.show("sale", { productId: product.id })}>
+                    Vender
                   </Button>
                 </div>
-              </li>
+                {out ? <p className="mt-2 text-[0.875rem] text-fg-muted">No se puede vender hasta que el dueño cargue más unidades.</p> : null}
+              </article>
             );
           })}
-        </ul>
+        </div>
       )}
-    </div>
+    </>
   );
 }

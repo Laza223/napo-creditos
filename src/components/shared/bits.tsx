@@ -1,275 +1,302 @@
 "use client";
 
-import { Car, Check, Copy, MessageCircle, Package, Search, Smartphone, Tv, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Check, ChevronRight, Clock, Copy, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import type * as React from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/browser";
+import type { Tone } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { openWhatsapp } from "@/lib/whatsapp";
-import type { ProductCategory } from "@/types/domain";
 
-export const CATEGORY_LABEL: Record<ProductCategory, string> = {
-  vehiculo: "Vehículos",
-  celular: "Celulares",
-  electrodomestico: "Electrodomésticos",
-  otro: "Otros",
+const TONE_PILL: Record<Tone, string> = {
+  success: "bg-success-tint text-success-text",
+  warning: "bg-warning-tint text-warning-text",
+  danger: "bg-danger-tint text-danger-text",
+  neutral: "bg-field text-fg-muted",
 };
 
-export const CATEGORY_SINGULAR: Record<ProductCategory, string> = {
-  vehiculo: "Vehículo",
-  celular: "Celular",
-  electrodomestico: "Electrodoméstico",
-  otro: "Otro",
+const TONE_ICON: Record<Tone, React.ComponentType<{ className?: string }> | null> = {
+  success: Check,
+  warning: Clock,
+  danger: TriangleAlert,
+  neutral: null,
 };
 
-const CATEGORY_ICON: Record<ProductCategory, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
-  vehiculo: Car,
-  celular: Smartphone,
-  electrodomestico: Tv,
-  otro: Package,
-};
-
-/** Foto del producto o, si no hay, una placa limpia con el ícono del rubro. */
-export function ProductThumb({
-  category,
-  imageDataUrl,
-  name,
+/** Estado de la plata: color + ícono + palabra, siempre los tres. */
+export function StatusPill({
+  tone,
+  children,
+  icon,
   className,
 }: {
-  category: ProductCategory;
-  imageDataUrl: string | null;
-  name: string;
+  tone: Tone;
+  children: React.ReactNode;
+  icon?: React.ComponentType<{ className?: string }> | null;
   className?: string;
 }) {
-  const Icon = CATEGORY_ICON[category];
-  if (imageDataUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={imageDataUrl} alt={name} className={cn("aspect-square rounded-xl object-cover", className)} />
-    );
-  }
+  const Icon = icon === undefined ? TONE_ICON[tone] : icon;
   return (
-    <div
-      role="img"
-      aria-label={name}
+    <span
       className={cn(
-        "flex aspect-square items-center justify-center rounded-xl bg-gradient-to-b from-field to-hairline text-fg-muted",
+        "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap",
+        TONE_PILL[tone],
         className,
       )}
     >
-      <Icon className="size-[42%]" strokeWidth={1.15} />
-    </div>
+      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden /> : null}
+      <span className="truncate">{children}</span>
+    </span>
   );
 }
 
-export function SearchInput({
-  value,
-  onChange,
-  placeholder = "Buscar por nombre o DNI",
-  className,
-  large = false,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  large?: boolean;
-}) {
-  return (
-    <label className={cn("relative block", className)}>
-      <span className="sr-only">{placeholder}</span>
-      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-subtle" />
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className={cn(
-          "w-full rounded-xl border border-line bg-surface pr-11 pl-11 text-base text-ink outline-none placeholder:text-fg-subtle focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden",
-          large ? "h-14 text-lg" : "h-12",
-        )}
-      />
-      {value ? (
-        <button
-          type="button"
-          onClick={() => onChange("")}
-          className="absolute top-1/2 right-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-fg-subtle hover:bg-field"
-          aria-label="Borrar búsqueda"
-        >
-          <X className="size-4" />
-        </button>
-      ) : null}
-    </label>
-  );
-}
-
-export function EmptyState({
-  icon: Icon = Check,
+/** Aviso dentro de una pantalla. Borde completo y fondo suave: nunca una raya de costado. */
+export function Notice({
+  tone = "neutral",
+  icon: Icon,
   title,
-  description,
-  action,
+  children,
+  className,
 }: {
+  tone?: Tone;
   icon?: React.ComponentType<{ className?: string }>;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
+  title?: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
 }) {
+  const tones: Record<Tone, string> = {
+    success: "border-success/40 bg-success-tint text-success-text",
+    warning: "border-warning/40 bg-warning-tint text-warning-text",
+    danger: "border-danger/40 bg-danger-tint text-danger-text",
+    neutral: "border-hairline bg-surface text-fg-muted",
+  };
+  const DefaultIcon = Icon ?? TONE_ICON[tone];
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-10 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-field text-fg-muted">
-        <Icon className="size-6" />
-      </span>
-      <div className="grid gap-1">
-        <p className="font-display text-base font-semibold text-ink">{title}</p>
-        {description ? <p className="text-sm text-fg-muted">{description}</p> : null}
+    <div className={cn("flex gap-3 rounded-xl border p-3.5 text-[0.9375rem] leading-snug", tones[tone], className)}>
+      {DefaultIcon ? <DefaultIcon className="mt-0.5 size-5 shrink-0" aria-hidden /> : null}
+      <div className="min-w-0">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        {children ? <div className={cn(title && "mt-0.5", tone !== "neutral" && "opacity-95")}>{children}</div> : null}
       </div>
-      {action}
     </div>
   );
 }
 
-export function WhatsAppButton({
-  url,
-  children = "WhatsApp",
-  size = "default",
-  variant = "outline",
+/** Bloque de una pantalla: título, acción opcional a la derecha y contenido. */
+export function Section({
+  title,
+  action,
+  children,
   className,
-  iconOnly = false,
 }: {
-  url: string;
-  children?: React.ReactNode;
-  size?: React.ComponentProps<typeof Button>["size"];
-  variant?: React.ComponentProps<typeof Button>["variant"];
+  title?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
   className?: string;
-  iconOnly?: boolean;
 }) {
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size={iconOnly ? "icon" : size}
-      className={className}
-      onClick={() => openWhatsapp(url)}
-      aria-label={iconOnly ? "Mandar WhatsApp" : undefined}
-    >
-      <MessageCircle />
-      {iconOnly ? null : children}
-    </Button>
+    <section className={cn("mt-8 first:mt-0", className)}>
+      {title ? (
+        <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-fg">{title}</h2>
+          {action}
+        </div>
+      ) : null}
+      {children}
+    </section>
   );
 }
 
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Safari viejo o contexto sin permisos: copia con un textarea temporal.
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  }
+/** Lista agrupada: filas separadas por una línea fina dentro de un mismo contorno. */
+export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-surface", className)}>
+      {children}
+    </div>
+  );
 }
 
+/** Fila de una lista. Si lleva a algún lado (href u onClick), toda la fila se toca y muestra la flecha. */
+export function Row({
+  leading,
+  title,
+  subtitle,
+  right,
+  href,
+  onClick,
+  className,
+  ariaLabel,
+}: {
+  leading?: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  right?: React.ReactNode;
+  href?: string;
+  onClick?: () => void;
+  className?: string;
+  ariaLabel?: string;
+}) {
+  const interactive = Boolean(href || onClick);
+  const content = (
+    <>
+      {leading ? <span className="shrink-0">{leading}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold text-fg">{title}</span>
+        {subtitle ? <span className="mt-0.5 block text-[0.875rem] leading-snug text-fg-muted">{subtitle}</span> : null}
+      </span>
+      {right ? <span className="shrink-0 text-right">{right}</span> : null}
+      {interactive ? <ChevronRight className="size-5 shrink-0 text-fg-faint" aria-hidden /> : null}
+    </>
+  );
+  const classes = cn(
+    "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left",
+    interactive && "transition-colors hover:bg-field active:bg-field",
+    className,
+  );
+  if (href) {
+    return (
+      <Link href={href} className={classes} aria-label={ariaLabel}>
+        {content}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={classes} aria-label={ariaLabel}>
+        {content}
+      </button>
+    );
+  }
+  return <div className={classes}>{content}</div>;
+}
+
+/** Par "etiqueta → valor" para detalles y documentos. */
+export function KeyValue({
+  label,
+  children,
+  className,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4 py-2.5", className)}>
+      <dt className="shrink-0 text-[0.9375rem] text-fg-muted">{label}</dt>
+      <dd className="min-w-0 text-right text-[0.9375rem] font-semibold text-fg">{children}</dd>
+    </div>
+  );
+}
+
+/** Pantalla o lista vacía: explica qué va a aparecer ahí y, si corresponde, cómo empezar. */
+export function EmptyState({
+  icon: Icon,
+  title,
+  children,
+  action,
+  className,
+}: {
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  title: React.ReactNode;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center", className)}>
+      {Icon ? <Icon className="size-8 text-fg-subtle" strokeWidth={1.5} aria-hidden /> : null}
+      <p className="mt-3 text-base font-semibold text-fg">{title}</p>
+      {children ? <p className="mt-1 max-w-xs text-[0.9375rem] leading-snug text-fg-muted">{children}</p> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
+    </div>
+  );
+}
+
+/** Iniciales de una persona en un círculo, para reconocerla rápido en una lista. */
+export function Initials({ name, className }: { name: string; className?: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toLocaleUpperCase("es-AR"))
+    .join("");
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-field text-[0.9375rem] font-semibold text-fg",
+        className,
+      )}
+    >
+      {initials || "?"}
+    </span>
+  );
+}
+
+/** Copia un texto y lo confirma en el mismo botón y con un aviso. */
 export function CopyButton({
   text,
-  label,
-  copiedMessage,
-  copiedDescription,
-  size = "default",
-  variant = "outline",
-  className,
-}: {
+  children,
+  copiedLabel = "Copiado",
+  toastMessage,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "onClick"> & {
   text: string;
-  label: React.ReactNode;
-  copiedMessage: string;
-  copiedDescription?: string;
-  size?: React.ComponentProps<typeof Button>["size"];
-  variant?: React.ComponentProps<typeof Button>["variant"];
-  className?: string;
+  copiedLabel?: string;
+  toastMessage?: string;
 }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      type="button"
-      variant={variant}
-      size={size}
-      className={className}
+      {...props}
       onClick={async () => {
         const ok = await copyText(text);
-        if (ok) {
-          setCopied(true);
-          toast.success(copiedMessage, copiedDescription ? { description: copiedDescription } : undefined);
-          window.setTimeout(() => setCopied(false), 2500);
-        } else {
-          toast.error("No pudimos copiar. Mantené apretado el texto para copiarlo a mano.");
+        if (!ok) {
+          toast.error("No se pudo copiar. Mantené apretado el texto y elegí Copiar.");
+          return;
         }
+        setCopied(true);
+        if (toastMessage) toast.success(toastMessage);
+        window.setTimeout(() => setCopied(false), 2400);
       }}
     >
-      {copied ? <Check /> : <Copy />}
-      {label}
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      <span aria-live="polite">{copied ? copiedLabel : children}</span>
     </Button>
   );
 }
 
-/** Barra de progreso de cuotas. */
-export function ProgressBar({
-  value,
-  tone = "ink",
+/** Encabezado de una pantalla interna: volver, título y acción opcional. */
+export function PageHeader({
+  title,
+  subtitle,
+  backHref,
+  right,
   className,
-  label,
 }: {
-  value: number;
-  tone?: "ink" | "success" | "warning" | "danger";
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  backHref?: string;
+  right?: React.ReactNode;
   className?: string;
-  label?: string;
-}) {
-  const color = {
-    ink: "bg-ink",
-    success: "bg-success",
-    warning: "bg-warning",
-    danger: "bg-danger",
-  }[tone];
-  const pct = Math.max(0, Math.min(1, value)) * 100;
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(pct)}
-      aria-label={label}
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-field", className)}
-    >
-      <div className={cn("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
-/** Título de sección con acción opcional a la derecha. */
-export function SectionTitle({
-  children,
-  action,
-  className,
-  id,
-}: {
-  children: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-  id?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h2 id={id} className="font-display text-[17px] font-semibold text-ink">
-        {children}
-      </h2>
-      {action}
-    </div>
+    <header className={cn("mb-6 flex items-start gap-2", className)}>
+      {backHref ? (
+        <Link
+          href={backHref}
+          aria-label="Volver"
+          className="-ml-3 grid size-12 shrink-0 place-items-center rounded-xl text-fg hover:bg-field"
+        >
+          <ArrowLeft className="size-6" aria-hidden />
+        </Link>
+      ) : null}
+      <div className="min-w-0 flex-1 py-1.5">
+        <h1 className="text-2xl leading-tight font-semibold text-fg">{title}</h1>
+        {subtitle ? <p className="mt-1 text-[0.9375rem] leading-snug text-fg-muted">{subtitle}</p> : null}
+      </div>
+      {right ? <div className="shrink-0">{right}</div> : null}
+    </header>
   );
 }

@@ -5,7 +5,7 @@
  * Las usa el store de la demo y son las mismas que van a usar las server actions con
  * Supabase + Drizzle.
  */
-import { addDays, addMonths, diffDays } from "@/lib/dates";
+import { addDays, addMonths, diffDays, isoToDayKey } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type {
   Commission,
@@ -74,6 +74,8 @@ export interface ScheduleInput {
   startDate: DayKey;
   /** Primer vencimiento de cuota. Por defecto, un período después del inicio. */
   firstDueDate?: DayKey;
+  /** Vencimientos a mano, uno por cuota (plan 100% manual). Gana sobre `firstDueDate`. */
+  dueDates?: DayKey[];
   newId: () => string;
 }
 
@@ -100,13 +102,17 @@ export function buildInstallmentSchedule(input: ScheduleInput): Result<{ install
   if (financed < installmentsCount) {
     return { ok: false, error: "El monto a financiar es muy chico para esa cantidad de cuotas." };
   }
+  if (input.dueDates && input.dueDates.length !== installmentsCount) {
+    return { ok: false, error: "Tiene que haber un vencimiento por cada cuota." };
+  }
 
   // Sin primer vencimiento explícito se cuenta desde el inicio (así "31/01 + 2 meses" da 31/03
   // y no arrastra el 28 de febrero).
   const dueOf = (index: number): DayKey =>
-    input.firstDueDate
+    input.dueDates?.[index] ??
+    (input.firstDueDate
       ? dueDateFor(input.firstDueDate, frequency, index)
-      : dueDateFor(startDate, frequency, index + 1);
+      : dueDateFor(startDate, frequency, index + 1));
   const installments: Installment[] = [];
   if (downPaymentCents > 0) {
     installments.push({
@@ -320,8 +326,10 @@ export function weeksLate(daysLate: number): number {
 }
 
 /**
- * Recargo sugerido sobre lo que falta de cada cuota vencida, por semana o fracción de atraso.
- * Se redondea hacia arriba a pesos/dólares enteros. No toca el cronograma: va aparte en el recibo.
+ * Recargo sugerido sobre lo que falta de cada cuota vencida.
+ * Según la regla del dueño se cobra una sola vez (`per: "once"`) o por cada semana o
+ * fracción de atraso (`per: "week"`). Se redondea hacia arriba a pesos/dólares enteros.
+ * No toca el cronograma: va aparte en el recibo y siempre se puede perdonar.
  */
 export function computeLateFee(
   installments: Installment[],
@@ -337,14 +345,48 @@ export function computeLateFee(
     const daysLate = diffDays(installment.dueDate, today);
     const weeks = weeksLate(daysLate);
     if (weeks === 0) continue;
+    const times = settings.per === "week" ? weeks : 1;
     const raw =
       settings.mode === "percent"
-        ? (remaining * settings.percentBps * weeks) / 10_000
-        : settings.fixedCents[currency] * weeks;
+        ? (remaining * settings.percentBps * times) / 10_000
+        : settings.fixedCents[currency] * times;
     const feeCents = Math.ceil(raw / 100) * 100;
     if (feeCents > 0) lines.push({ installmentNumber: installment.number, daysLate, weeks, feeCents });
   }
   return { totalCents: lines.reduce((sum, line) => sum + line.feeCents, 0), lines };
+}
+
+/** "5% una sola vez", "$ 5.000 por semana de atraso": la regla en criollo. */
+/**
+ * Recargo que falta cobrar por el atraso actual: el sugerido menos lo que ya se cobró de recargo
+ * en pagos válidos hechos después de que venció la cuota impaga más vieja. Así un cliente que
+ * paga una cuota vencida en dos partes no paga el recargo dos veces.
+ */
+export function pendingLateFee(
+  installments: Installment[],
+  payments: Pick<Payment, "operationId" | "status" | "lateFeeCents" | "createdAt">[],
+  settings: LateFeeSettings,
+  currency: Currency,
+  today: DayKey,
+): { totalCents: number; alreadyChargedCents: number; lines: LateFeeLine[] } {
+  const fee = computeLateFee(installments, settings, currency, today);
+  const overdue = sortInstallments(installments).find(
+    (i) => i.number !== 0 && remainingCents(i) > 0 && i.dueDate < today,
+  );
+  if (!overdue) return { totalCents: 0, alreadyChargedCents: 0, lines: [] };
+  const alreadyChargedCents = payments
+    .filter((p) => p.operationId === overdue.operationId && p.status === "valid" && isoToDayKey(p.createdAt) > overdue.dueDate)
+    .reduce((sum, p) => sum + p.lateFeeCents, 0);
+  return { totalCents: Math.max(0, fee.totalCents - alreadyChargedCents), alreadyChargedCents, lines: fee.lines };
+}
+
+export function describeLateFeeRule(settings: LateFeeSettings, currency: Currency): string {
+  if (!settings.enabled) return "Sin recargo por atraso";
+  const amount =
+    settings.mode === "percent"
+      ? `${String(settings.percentBps / 100).replace(".", ",")}%`
+      : formatMoney(settings.fixedCents[currency], currency);
+  return settings.per === "week" ? `${amount} por semana de atraso` : `${amount} una sola vez`;
 }
 
 // ---------------------------------------------------------------------------

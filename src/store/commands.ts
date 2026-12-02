@@ -24,6 +24,7 @@ import type {
   CommissionStatus,
   Currency,
   Customer,
+  DayKey,
   DebtFreeCertificate,
   Frequency,
   Installment,
@@ -240,6 +241,9 @@ export function updateProduct(
   if (!current) return fail("No encontramos ese producto.");
   const error = validateProduct(input);
   if (error) return fail(error);
+  if (input.currency !== current.currency && data.operations.some((o) => o.productId === current.id)) {
+    return fail("Este producto ya tiene ventas: no se le puede cambiar la moneda. Cargalo como producto nuevo.");
+  }
   const product: Product = {
     ...current,
     name: input.name.trim(),
@@ -351,6 +355,7 @@ export function resetCustomerPin(
   input: { customerId: string },
   ctx: CommandContext,
 ): CommandResult<{ customer: Customer }> {
+  if (ctx.actor.role !== "owner") return fail("Solo el dueño puede cambiar el código de un cliente.");
   const current = data.customers.find((c) => c.id === input.customerId);
   if (!current) return fail("No encontramos ese cliente.");
   let pin = generatePin(ctx.random);
@@ -373,17 +378,48 @@ function nextOperationCode(data: DemoData): { code: string; counter: number } {
   return { code: formatSequence("OP", counter, 4), counter };
 }
 
+/** Plan armado a mano en el momento de vender (solo el dueño). */
+export interface CustomPlanInput {
+  downPaymentCents: number;
+  installmentsCount: number;
+  totalCents: number;
+  frequency: Frequency;
+  /** Vencimientos a mano, uno por cuota. */
+  dueDates?: DayKey[];
+}
+
+export interface SaleInput {
+  customerId: string;
+  productId: string;
+  /** Plan del catálogo. Null si el dueño arma un plan a medida con `customPlan`. */
+  planId: string | null;
+  customPlan?: CustomPlanInput | null;
+  sellerId: string | null;
+  /** Solo se respeta si la carga el dueño: un vendedor no fija su propia comisión. */
+  commissionCents?: number | null;
+  /** IMEI / patente / serie de la unidad que se entrega. Por defecto, el del producto. */
+  itemIdentifier?: string | null;
+  downPaymentMethod: PaymentMethod;
+  notes?: string | null;
+}
+
+/** Comisión acordada: por defecto la Cuota 1; solo el dueño puede poner otro monto. */
+function agreedCommission(
+  ctx: CommandContext,
+  sellerId: string | null,
+  requested: number | null | undefined,
+  firstInstallmentCents: number,
+): number | null {
+  if (!sellerId) return null;
+  if (ctx.actor.role === "owner" && requested !== null && requested !== undefined) {
+    return Math.max(0, requested);
+  }
+  return firstInstallmentCents;
+}
+
 export function createSale(
   data: DemoData,
-  input: {
-    customerId: string;
-    productId: string;
-    planId: string;
-    sellerId: string | null;
-    commissionCents?: number | null;
-    downPaymentMethod: PaymentMethod;
-    notes?: string | null;
-  },
+  input: SaleInput,
   ctx: CommandContext,
 ): CommandResult<{ operation: Operation; downPayment: PaymentOutcome | null }> {
   const customer = data.customers.find((c) => c.id === input.customerId);
@@ -391,7 +427,13 @@ export function createSale(
   const product = data.products.find((p) => p.id === input.productId);
   if (!product || !product.active) return fail("Ese producto no está disponible.");
   if (product.stock < 1) return fail(`No queda stock de ${product.name}.`);
-  const plan = data.plans.find((p) => p.id === input.planId && p.productId === product.id);
+  if (input.customPlan && ctx.actor.role !== "owner") {
+    return fail("Solo el dueño puede armar un plan a medida.");
+  }
+  const catalogPlan = input.planId
+    ? data.plans.find((p) => p.id === input.planId && p.productId === product.id)
+    : undefined;
+  const plan = input.customPlan ?? catalogPlan;
   if (!plan) return fail("Elegí un plan de cuotas.");
 
   const sellerId = ctx.actor.role === "seller" ? ctx.actor.id : input.sellerId;
@@ -405,13 +447,13 @@ export function createSale(
     installmentsCount: plan.installmentsCount,
     frequency: plan.frequency,
     startDate: today,
+    dueDates: input.customPlan?.dueDates,
     newId: ctx.newId,
   });
   if (!schedule.ok) return schedule;
   const firstInstallment = schedule.installments.find((i) => i.number === 1);
-  const commissionCents = sellerId
-    ? (input.commissionCents ?? firstInstallment?.amountCents ?? 0)
-    : null;
+  const commissionCents = agreedCommission(ctx, sellerId, input.commissionCents, firstInstallment?.amountCents ?? 0);
+  const itemIdentifier = input.itemIdentifier?.trim() || product.identifier;
 
   const operation: Operation = {
     id: operationId,
@@ -422,10 +464,11 @@ export function createSale(
     sellerId,
     currency: product.currency,
     productId: product.id,
-    planId: plan.id,
+    planId: catalogPlan && !input.customPlan ? catalogPlan.id : null,
     itemName: product.name,
-    itemIdentifierLabel: product.identifierLabel,
-    itemIdentifier: product.identifier,
+    itemIdentifierLabel: itemIdentifier ? (product.identifierLabel ?? "Identificador") : null,
+    itemIdentifier,
+    itemCostCents: product.costCents,
     principalCents: 0,
     downPaymentCents: plan.downPaymentCents,
     totalCents: plan.totalCents,
@@ -474,6 +517,7 @@ export function createSale(
         operationId,
         amountCents: plan.downPaymentCents,
         lateFeeCents: 0,
+        lateFeeSuggestedCents: 0,
         method: input.downPaymentMethod,
         reference: null,
         note: "Entrega inicial",
@@ -542,12 +586,13 @@ export function createLoan(
     itemName: `Préstamo de ${formatMoney(input.principalCents, input.currency)}`,
     itemIdentifierLabel: null,
     itemIdentifier: null,
+    itemCostCents: null,
     principalCents: input.principalCents,
     downPaymentCents: 0,
     totalCents: input.totalCents,
     installmentsCount: input.installmentsCount,
     frequency: input.frequency,
-    commissionCents: sellerId ? (input.commissionCents ?? firstInstallment?.amountCents ?? 0) : null,
+    commissionCents: agreedCommission(ctx, sellerId, input.commissionCents, firstInstallment?.amountCents ?? 0),
     createdById: ctx.actor.id,
     createdAt: ctx.now.toISOString(),
     approvedById: isOwner ? ctx.actor.id : null,
@@ -570,7 +615,7 @@ export function createLoan(
 /** Aprueba un préstamo: las cuotas empiezan a correr desde hoy (día en que se entrega la plata). */
 export function approveLoan(
   data: DemoData,
-  input: { operationId: string },
+  input: { operationId: string; commissionCents?: number | null },
   ctx: CommandContext,
 ): CommandResult<{ operation: Operation }> {
   if (ctx.actor.role !== "owner") return fail("Solo el dueño aprueba préstamos.");
@@ -589,6 +634,10 @@ export function approveLoan(
   const operation: Operation = {
     ...current,
     status: "active",
+    commissionCents:
+      current.sellerId && input.commissionCents !== null && input.commissionCents !== undefined
+        ? Math.max(0, input.commissionCents)
+        : current.commissionCents,
     approvedById: ctx.actor.id,
     approvedAt: ctx.now.toISOString(),
   };
@@ -632,7 +681,10 @@ export function rejectLoan(
 export interface PaymentInput {
   operationId: string;
   amountCents: number;
+  /** Recargo que efectivamente se cobra (0 = perdonado o sin atraso). */
   lateFeeCents: number;
+  /** Recargo que sugería la regla. Si no llega, se asume igual a lo cobrado. */
+  lateFeeSuggestedCents?: number;
   method: PaymentMethod;
   reference: string | null;
   note: string | null;
@@ -648,8 +700,9 @@ export interface PaymentOutcome {
 }
 
 function issueCertificate(data: DemoData, operation: Operation, ctx: CommandContext): DebtFreeCertificate {
-  let code = generateCertificateCode(ctx.random);
-  while (data.certificates.some((c) => c.code === code)) code = generateCertificateCode(ctx.random);
+  const prefix = data.brand.certificatePrefix.trim().toUpperCase() || "CERT";
+  let code = generateCertificateCode(ctx.random, prefix);
+  while (data.certificates.some((c) => c.code === code)) code = generateCertificateCode(ctx.random, prefix);
   return {
     id: ctx.newId(),
     code,
@@ -679,6 +732,7 @@ export function registerPayment(
   if (!Number.isSafeInteger(input.lateFeeCents) || input.lateFeeCents < 0) {
     return fail("El recargo no puede ser negativo.");
   }
+  const lateFeeSuggestedCents = Math.max(input.lateFeeSuggestedCents ?? input.lateFeeCents, input.lateFeeCents);
   const installments = data.installments.filter((i) => i.operationId === operation.id);
   const allocation = allocatePaymentFIFO(installments, input.amountCents);
   if (!allocation.ok) return allocation;
@@ -698,6 +752,8 @@ export function registerPayment(
     currency: operation.currency,
     amountCents: input.amountCents,
     lateFeeCents: input.lateFeeCents,
+    lateFeeSuggestedCents,
+    outstandingAfterCents: allocation.outstandingAfterCents,
     method: input.method,
     reference: input.reference?.trim() || null,
     note: input.note?.trim() || null,
@@ -718,6 +774,7 @@ export function registerPayment(
     installmentId: a.installmentId,
     installmentNumber: a.installmentNumber,
     amountCents: a.amountCents,
+    settled: a.settles,
   }));
   const appliedById = new Map(allocation.allocations.map((a) => [a.installmentId, a.amountCents]));
   const updatedInstallments = data.installments.map((i) =>
@@ -945,6 +1002,34 @@ export function overrideCommission(
       },
     ],
     data: touch({ ...data, commissions: data.commissions.map((c) => (c.id === commission.id ? commission : c)) }),
+  };
+}
+
+/** El dueño corrige el monto de una comisión todavía no liquidada. */
+export function updateCommissionAmount(
+  data: DemoData,
+  input: { commissionId: string; amountCents: number },
+  ctx: CommandContext,
+): CommandResult<{ commission: Commission }> {
+  if (ctx.actor.role !== "owner") return fail("Solo el dueño cambia el monto de una comisión.");
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) {
+    return fail("La comisión tiene que ser mayor a cero.");
+  }
+  const current = data.commissions.find((c) => c.id === input.commissionId);
+  if (!current) return fail("No encontramos esa comisión.");
+  if (current.status === "paid") return fail("Esa comisión ya se liquidó: no se puede cambiar.");
+  const commission: Commission = { ...current, amountCents: input.amountCents };
+  return {
+    ok: true,
+    commission,
+    commissionChanges: [],
+    data: touch({
+      ...data,
+      commissions: data.commissions.map((c) => (c.id === commission.id ? commission : c)),
+      operations: data.operations.map((o) =>
+        o.id === commission.operationId ? { ...o, commissionCents: input.amountCents } : o,
+      ),
+    }),
   };
 }
 

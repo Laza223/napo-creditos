@@ -6,7 +6,7 @@
  * Es solo una capa: toda la lógica vive en `commands.ts` (puros) y `selectors.ts`.
  * Cuando se conecte Supabase, cada acción de acá pasa a llamar una server action.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { buildSeed, SEED_IDS } from "@/data/mock-seed";
@@ -17,12 +17,19 @@ import * as commands from "./commands";
 import type { CommandResult } from "./commands";
 import { DEMO_DATA_VERSION, type Actor, type CommandContext, type DemoData } from "./demo-data";
 
+/** Foto de los datos de antes de una acción de 1 toque, para ofrecer "Deshacer". */
+interface UndoSnapshot {
+  data: DemoData;
+  at: number;
+}
+
 interface DemoState {
   data: DemoData;
   session: Session | null;
   hydrated: boolean;
+  undo: UndoSnapshot | null;
   setHydrated: () => void;
-  setData: (data: DemoData) => void;
+  setData: (data: DemoData, undo?: UndoSnapshot | null) => void;
   setSession: (session: Session | null) => void;
   resetDemo: () => void;
 }
@@ -33,10 +40,13 @@ export const useDemoStore = create<DemoState>()(
       data: buildSeed(new Date()),
       session: null,
       hydrated: false,
+      undo: null,
       setHydrated: () => set({ hydrated: true }),
-      setData: (data) => set({ data }),
-      setSession: (session) => set({ session }),
-      resetDemo: () => set({ data: buildSeed(new Date()) }),
+      setData: (data, undo = null) => set({ data, undo }),
+      setSession: (session) => set({ session, undo: null }),
+      // Resetear guarda la foto anterior: un toque de más no borra lo que se estaba mostrando.
+      resetDemo: () =>
+        set((state) => ({ data: buildSeed(new Date()), undo: { data: state.data, at: Date.now() } })),
     }),
     {
       name: "napo-creditos-demo",
@@ -47,7 +57,12 @@ export const useDemoStore = create<DemoState>()(
       // Versión vieja guardada en el celular → vuelve a los datos de ejemplo.
       migrate: () => ({ data: buildSeed(new Date()), session: null }),
       onRehydrateStorage: () => (state) => {
-        if (!state) return;
+        // Si el almacenamiento del celular falla (modo privado, sin espacio), `state` llega vacío:
+        // la app arranca igual con los datos de ejemplo en memoria en vez de quedarse cargando.
+        if (!state) {
+          useDemoStore.setState({ hydrated: true });
+          return;
+        }
         // Si nadie tocó nada y la demo se abre otro día, los datos se regeneran con fecha de hoy.
         const today = dayKey(new Date());
         if (!state.data.dirty && state.data.seededAt !== today) {
@@ -79,18 +94,19 @@ export function useBrand() {
   return useDemoStore((s) => s.data.brand);
 }
 
-/** "Hoy" en Buenos Aires, fijo durante la vida del componente. */
+/** "Hoy" en Buenos Aires. Se actualiza al volver a la app (una PWA puede quedar abierta días). */
 export function useToday(): DayKey {
-  const [today] = useState(() => dayKey(new Date()));
+  const [today, setToday] = useState(() => dayKey(new Date()));
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(new Date()));
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   return today;
-}
-
-/** Calcula datos derivados solo cuando cambian los datos o el día. */
-export function useDerived<T>(fn: (data: DemoData, today: DayKey) => T): T {
-  const data = useDemoData();
-  const today = useToday();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => fn(data, today), [data, today]);
 }
 
 export function useCurrentMember() {
@@ -103,6 +119,11 @@ export function useCurrentCustomer() {
   const session = useSession();
   const customers = useDemoStore((s) => s.data.customers);
   return session?.role === "customer" ? customers.find((c) => c.id === session.userId) : undefined;
+}
+
+/** El dueño de la financiera (para textos como "le debés a Napo"). */
+export function useOwnerName(): string {
+  return useDemoStore((s) => s.data.team.find((m) => m.role === "owner")?.firstName ?? "el dueño");
 }
 
 // ---------------------------------------------------------------------------
@@ -121,12 +142,15 @@ function context(actor: Actor): CommandContext {
 
 type Command<I, T> = (data: DemoData, input: I, ctx: CommandContext) => CommandResult<T>;
 
-function bind<I, T>(command: Command<I, T>) {
+function bind<I, T>(command: Command<I, T>, options: { undoable?: boolean } = {}) {
   return (input: I): CommandResult<T> => {
     const actor = currentActor();
     if (!actor) return { ok: false, error: "Tenés que entrar como dueño o vendedor." };
-    const result = command(useDemoStore.getState().data, input, context(actor));
-    if (result.ok) useDemoStore.getState().setData(result.data);
+    const before = useDemoStore.getState().data;
+    const result = command(before, input, context(actor));
+    if (result.ok) {
+      useDemoStore.getState().setData(result.data, options.undoable ? { data: before, at: Date.now() } : null);
+    }
     return result;
   };
 }
@@ -139,15 +163,34 @@ export const demoActions = {
   resetCustomerPin: bind(commands.resetCustomerPin),
   createSale: bind(commands.createSale),
   createLoan: bind(commands.createLoan),
-  approveLoan: bind(commands.approveLoan),
-  rejectLoan: bind(commands.rejectLoan),
+  // Acciones de 1 toque de la bandeja del dueño: se pueden deshacer unos segundos.
+  approveLoan: bind(commands.approveLoan, { undoable: true }),
+  rejectLoan: bind(commands.rejectLoan, { undoable: true }),
+  confirmOwnerTransfer: bind(commands.confirmOwnerTransfer, { undoable: true }),
+  payCommission: bind(commands.payCommission, { undoable: true }),
   registerPayment: bind(commands.registerPayment),
   voidPayment: bind(commands.voidPayment),
   handoverCash: bind(commands.handoverCash),
-  confirmOwnerTransfer: bind(commands.confirmOwnerTransfer),
-  payCommission: bind(commands.payCommission),
   overrideCommission: bind(commands.overrideCommission),
+  updateCommissionAmount: bind(commands.updateCommissionAmount),
   updateBrandSettings: bind(commands.updateBrandSettings),
+
+  /** Ficha de la última acción que se puede deshacer (para que cada aviso deshaga solo la suya). */
+  undoToken(): number | null {
+    return useDemoStore.getState().undo?.at ?? null;
+  },
+
+  /**
+   * Vuelve a la foto anterior a la última acción de 1 toque. Con `token`, solo si esa acción sigue
+   * siendo la última: un aviso viejo no puede deshacer una acción más nueva. Devuelve false si no se pudo.
+   */
+  undo(token?: number | null): boolean {
+    const { undo, setData } = useDemoStore.getState();
+    if (!undo) return false;
+    if (token !== undefined && undo.at !== token) return false;
+    setData(undo.data, null);
+    return true;
+  },
 
   loginTeam(email: string, password: string): { ok: true; role: Role } | { ok: false; error: string } {
     const member = useDemoStore

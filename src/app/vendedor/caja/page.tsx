@@ -1,132 +1,104 @@
 "use client";
 
-import { Wallet } from "lucide-react";
+import { BadgeDollarSign, Wallet } from "lucide-react";
 import { useMemo } from "react";
-import { EmptyState, SectionTitle } from "@/components/shared/bits";
-import { CommissionCard } from "@/components/shared/commission-card";
-import { Money, MoneyPair } from "@/components/shared/money";
-import { PaymentRow } from "@/components/shared/payment-row";
-import { PageHeader } from "@/components/shared/portal-shell";
-import { formatDateTime } from "@/lib/dates";
-import { hasAny } from "@/lib/money";
-import { useCurrentMember, useDemoData } from "@/store/demo-store";
-import { commissionRows, commissionTotals, moneyInHandByCollector } from "@/store/selectors";
+import { Money } from "@/components/money/money";
+import { EmptyState, Notice, PageHeader, Section } from "@/components/shared/bits";
+import { Switch } from "@/components/ui/switch";
+import { DeviceActions, HandoverHistory, PaymentRows } from "@/components/views/caja-views";
+import { CommissionCard } from "@/components/views/commission-card";
+import { CURRENCIES, formatMoney } from "@/lib/money";
+import { useCurrentMember, useDemoData, useOwnerName } from "@/store/demo-store";
+import { usePrefs } from "@/store/prefs-store";
+import { awaitingOwnerBy, handoverRows, moneyInHandByCollector, sellerCommissions } from "@/store/selectors";
 
 export default function SellerCashPage() {
-  const member = useCurrentMember();
   const data = useDemoData();
-  const hand = useMemo(() => moneyInHandByCollector(data).find((r) => r.collectorId === member?.id), [data, member?.id]);
-  const awaitingOwner = useMemo(
-    () =>
-      data.payments.filter(
-        (p) => p.status === "valid" && p.collectedById === member?.id && p.reconciliationStatus === "pending_owner_verification",
-      ),
-    [data.payments, member?.id],
-  );
-  const handovers = useMemo(
-    () => data.handovers.filter((h) => h.collectorId === member?.id).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
-    [data.handovers, member?.id],
-  );
-  const commissions = useMemo(() => commissionRows(data).filter((r) => r.commission.sellerId === member?.id), [data, member?.id]);
+  const me = useCurrentMember();
+  const ownerName = useOwnerName();
+  const sunMode = usePrefs((s) => s.sunMode);
+  const toggleSunMode = usePrefs((s) => s.toggleSunMode);
+  const myId = me?.id ?? "";
+
+  const inHand = useMemo(() => moneyInHandByCollector(data).find((row) => row.collectorId === myId), [data, myId]);
+  const awaiting = useMemo(() => awaitingOwnerBy(data, myId), [data, myId]);
+  const commissions = useMemo(() => sellerCommissions(data, myId), [data, myId]);
+  const handovers = useMemo(() => handoverRows(data, myId), [data, myId]);
 
   return (
-    <div className="grid gap-7">
-      <PageHeader title="Mi Caja" description="Qué plata tenés en mano, qué ya rendiste y cómo vienen tus comisiones." />
+    <>
+      <PageHeader title="Mi caja" subtitle={`La plata que cobraste y todavía no le rendiste a ${ownerName}.`} />
 
-      <section className="grid gap-3">
-        <div className="rounded-2xl bg-ink p-5 text-on-ink shadow-lift">
-          <p className="text-sm font-medium text-white/70">Plata en mano sin rendir</p>
-          <MoneyPair value={hand?.total ?? { ARS: 0, USD: 0 }} stacked className="mt-2 font-display text-3xl font-semibold" />
-          {hand ? (
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
-              <div>
-                <dt className="text-white/60">Efectivo</dt>
-                <dd>
-                  <MoneyPair value={hand.cash} stacked className="font-semibold" />
-                </dd>
+      {inHand ? (
+        <>
+          <div className="rounded-2xl border border-hairline bg-surface">
+            {CURRENCIES.filter((currency) => inHand.total[currency] !== 0).map((currency, index) => (
+              <div key={currency} className={index > 0 ? "border-t border-hairline px-4 py-4" : "px-4 py-4"}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[0.9375rem] text-fg-muted">{currency === "ARS" ? "Pesos en mano" : "Dólares en mano"}</span>
+                  <Money cents={inHand.total[currency]} currency={currency} className="text-[2rem] leading-none font-bold text-fg" />
+                </div>
+                <div className="mt-2 flex justify-between gap-3 text-[0.875rem] text-fg-muted">
+                  <span>
+                    Efectivo <strong className="num text-fg">{formatMoney(inHand.cash[currency], currency)}</strong>
+                  </span>
+                  <span>
+                    Te transfirieron <strong className="num text-fg">{formatMoney(inHand.transfer[currency], currency)}</strong>
+                  </span>
+                </div>
               </div>
-              <div>
-                <dt className="text-white/60">Transferencias a tu cuenta</dt>
-                <dd>
-                  <MoneyPair value={hand.transfer} stacked className="font-semibold" />
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-        </div>
-        {hand ? (
-          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl bg-surface shadow-card">
-            {hand.payments.map((payment) => (
-              <PaymentRow key={payment.id} payment={payment} />
             ))}
-          </ul>
-        ) : (
-          <EmptyState icon={Wallet} title="No tenés plata para rendir" description="Cuando cobres en efectivo o a tu cuenta, aparece acá." />
-        )}
-      </section>
+          </div>
+          <Notice tone="warning" className="mt-3" title={`Llevásela a ${ownerName}`}>
+            Cuando él la reciba, la marca como rendida desde su celular y tu plata en mano vuelve a $ 0.
+          </Notice>
+          <Section title={inHand.payments.length === 1 ? "El cobro que tenés en mano" : `Los ${inHand.payments.length} cobros que tenés en mano`}>
+            <PaymentRows payments={inHand.payments} />
+          </Section>
+        </>
+      ) : (
+        <EmptyState icon={Wallet} title="No tenés plata en mano">
+          Lo que cobres en efectivo o te transfieran a vos aparece acá hasta que se lo rindas a {ownerName}.
+        </EmptyState>
+      )}
 
-      {awaitingOwner.length ? (
-        <section className="grid gap-3">
-          <SectionTitle>Transferencias al dueño sin confirmar</SectionTitle>
-          <p className="-mt-1 text-sm text-fg-muted">No suman a tu caja. Las confirma Napo cuando le llegan.</p>
-          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl bg-surface shadow-card">
-            {awaitingOwner.map((payment) => (
-              <PaymentRow key={payment.id} payment={payment} />
-            ))}
-          </ul>
-        </section>
+      {awaiting.length > 0 ? (
+        <Section title={`Transferencias que confirma ${ownerName}`}>
+          <PaymentRows payments={awaiting.map((context) => context.payment)} />
+          <p className="mt-2 text-[0.875rem] text-fg-muted">
+            Fueron directo a la cuenta de {ownerName}. No suman a tu plata en mano.
+          </p>
+        </Section>
       ) : null}
 
-      <section className="grid gap-3">
-        <SectionTitle
-          action={
-            hasAny(commissionTotals(commissions, "eligible")) ? (
-              <span className="text-sm text-warning-text">
-                Habilitado: <MoneyPair value={commissionTotals(commissions, "eligible")} className="font-semibold" />
-              </span>
-            ) : null
-          }
-        >
-          Mis comisiones
-        </SectionTitle>
-        {commissions.length ? (
-          <ul className="grid gap-2.5 lg:grid-cols-2">
+      <Section title="Mis comisiones">
+        {commissions.length === 0 ? (
+          <EmptyState icon={BadgeDollarSign} title="Todavía no tenés comisiones">
+            Por cada venta o préstamo tuyo te llevás la Cuota 1, cuando esté pagada y rendida.
+          </EmptyState>
+        ) : (
+          <div className="flex flex-col gap-3">
             {commissions.map((row) => (
-              <CommissionCard key={row.commission.id} row={row} />
+              <CommissionCard key={row.commission.id} row={row} owner={false} showSeller={false} />
             ))}
-          </ul>
-        ) : (
-          <EmptyState title="Todavía no tenés comisiones" />
+          </div>
         )}
-      </section>
+      </Section>
 
-      <section className="grid gap-3">
-        <SectionTitle>Rendiciones entregadas</SectionTitle>
-        {handovers.length ? (
-          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl bg-surface shadow-card">
-            {handovers.map((handover) => (
-              <li key={handover.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="num font-medium text-ink">{handover.code}</p>
-                  <p className="num text-sm text-fg-muted">
-                    {formatDateTime(handover.createdAt)} · {handover.paymentIds.length} recibos
-                  </p>
-                </div>
-                <div className="text-right">
-                  {(["ARS", "USD"] as const).map((currency) => {
-                    const total = handover.totals[currency].cashCents + handover.totals[currency].transferCents;
-                    return total ? (
-                      <Money key={currency} cents={total} currency={currency} className="block font-semibold text-ink" />
-                    ) : null;
-                  })}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState title="Todavía no rendiste caja" />
-        )}
-      </section>
-    </div>
+      <Section title="Rendiciones anteriores">
+        <HandoverHistory rows={handovers} showCollector={false} />
+      </Section>
+
+      <Section title="Este celular">
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3">
+          <label htmlFor="sun-mode" className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold text-fg">Modo sol</span>
+            <span className="block text-[0.875rem] text-fg-muted">Pantalla blanca con letra negra, para leer bien en la calle.</span>
+          </label>
+          <Switch id="sun-mode" checked={sunMode} onCheckedChange={toggleSunMode} />
+        </div>
+        <DeviceActions />
+      </Section>
+    </>
   );
 }

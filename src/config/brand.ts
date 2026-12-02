@@ -13,9 +13,11 @@ export const BRAND_SETTINGS: BrandSettings = {
   transferAlias: "NAPO.CREDITOS.LUJAN",
   transferHolder: "Napo Créditos",
   location: "Luján, Buenos Aires",
+  certificatePrefix: "NAPO",
   lateFee: {
     enabled: true,
     mode: "percent",
+    per: "once",
     percentBps: 500,
     fixedCents: { ARS: 500_000, USD: 500 },
   },

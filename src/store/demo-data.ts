@@ -20,7 +20,7 @@ import type {
  * Subir `DEMO_DATA_VERSION` cuando cambie la forma de los datos: los celulares que tengan
  * una versión vieja guardada vuelven solos a los datos de ejemplo.
  */
-export const DEMO_DATA_VERSION = 3;
+export const DEMO_DATA_VERSION = 4;
 
 export interface DemoData {
   /** Día en que se generaron los datos de ejemplo. */

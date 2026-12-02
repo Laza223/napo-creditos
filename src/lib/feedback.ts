@@ -4,7 +4,27 @@ import { toast } from "sonner";
 import { formatMoney } from "@/lib/money";
 import type { CommandResult, CommissionChange } from "@/store/commands";
 import type { DemoData } from "@/store/demo-data";
+import { demoActions } from "@/store/demo-store";
 import { customerById, fullName, teamMember } from "@/store/selectors";
+
+/**
+ * Aviso de una acción de 1 toque (aprobar, rechazar, confirmar transferencia) con "Deshacer".
+ * No se pregunta antes: se hace y se deja volver atrás unos segundos.
+ */
+export function toastWithUndo(message: string, description?: string): void {
+  const token = demoActions.undoToken();
+  toast.success(message, {
+    description,
+    duration: 8000,
+    action: {
+      label: "Deshacer",
+      onClick: () => {
+        if (demoActions.undo(token)) toast("Listo, quedó como estaba.");
+        else toast.error("Ya no se puede deshacer: hubo otro cambio después.");
+      },
+    },
+  });
+}
 
 /** Toasts en vivo cuando una acción cambió el estado de alguna comisión. */
 export function notifyCommissionChanges(changes: CommissionChange[], data: DemoData): void {
@@ -23,9 +43,8 @@ export function notifyCommissionChanges(changes: CommissionChange[], data: DemoD
         description: `${customer} · ${amount}. La Cuota 1 ya no está pagada y rendida.`,
         duration: 7000,
       });
-    } else if (change.to === "paid") {
-      toast.success(`Comisión liquidada a ${seller}`, { description: `${customer} · ${amount}` });
     }
+    // La liquidación ya avisa con su propio toast (con "Deshacer"): acá no se repite.
   }
 }
 

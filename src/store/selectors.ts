@@ -3,6 +3,7 @@
  * Funciones puras sobre `DemoData` + "hoy".
  */
 import {
+  describeAllocation,
   evaluateCommission,
   getInstallmentStatus,
   sortInstallments,
@@ -10,9 +11,11 @@ import {
   type CommissionEvaluation,
   type OperationSummary,
 } from "@/lib/business-rules";
+import { maskDni } from "@/lib/codes";
 import { addDays, isoToDayKey, startOfWeek } from "@/lib/dates";
 import { addByCurrency, emptyByCurrency, type MoneyByCurrency } from "@/lib/money";
 import type {
+  CashHandover,
   Commission,
   Currency,
   Customer,
@@ -23,6 +26,9 @@ import type {
   Operation,
   Payment,
   PaymentAllocation,
+  Product,
+  ProductPlan,
+  SellerProduct,
   TeamMember,
 } from "@/types/domain";
 import type { DemoData } from "./demo-data";
@@ -334,4 +340,283 @@ export function customerBalance(data: DemoData, customerId: string, today: DayKe
 
 export function currencyOf(data: DemoData, operationId: string): Currency {
   return data.operations.find((o) => o.id === operationId)?.currency ?? "ARS";
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo
+// ---------------------------------------------------------------------------
+
+export interface CatalogItem<P> {
+  product: P;
+  plans: ProductPlan[];
+}
+
+function plansOf(data: DemoData, productId: string): ProductPlan[] {
+  return data.plans.filter((plan) => plan.productId === productId);
+}
+
+/** Catálogo completo del dueño, con costo y unidades vendidas. */
+export function ownerCatalog(data: DemoData): (CatalogItem<Product> & { soldCount: number })[] {
+  return data.products.map((product) => ({
+    product,
+    plans: plansOf(data, product.id),
+    soldCount: data.operations.filter((o) => o.productId === product.id && o.type === "sale").length,
+  }));
+}
+
+/**
+ * Catálogo del vendedor: solo productos activos y SIN el costo de compra.
+ * El costo se saca acá, no en la pantalla: el dato directamente no llega al vendedor.
+ */
+export function sellerCatalog(data: DemoData): CatalogItem<SellerProduct>[] {
+  return data.products
+    .filter((product) => product.active)
+    .map((product) => {
+      const { costCents: _cost, ...withoutCost } = product;
+      void _cost;
+      return { product: withoutCost, plans: plansOf(data, product.id) };
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Ganancia (solo la ve el dueño)
+// ---------------------------------------------------------------------------
+
+/** Venta: total financiado − costo al momento de vender. Préstamo: total a devolver − plata entregada. */
+export function operationProfitCents(operation: Operation): number {
+  return operation.type === "loan"
+    ? operation.totalCents - operation.principalCents
+    : operation.totalCents - (operation.itemCostCents ?? 0);
+}
+
+/** Ganancia estimada de las operaciones activas, por moneda. */
+export function estimatedProfit(data: DemoData): MoneyByCurrency {
+  const total = emptyByCurrency();
+  for (const operation of data.operations) {
+    if (operation.status !== "active") continue;
+    addByCurrency(total, operation.currency, operationProfitCents(operation));
+  }
+  return total;
+}
+
+// ---------------------------------------------------------------------------
+// Bandeja del dueño
+// ---------------------------------------------------------------------------
+
+export interface PaymentContext {
+  payment: Payment;
+  operation: Operation | undefined;
+  customer: Customer | undefined;
+  collector: TeamMember | undefined;
+}
+
+export function paymentContext(data: DemoData, payment: Payment): PaymentContext {
+  const operation = data.operations.find((o) => o.id === payment.operationId);
+  return {
+    payment,
+    operation,
+    customer: customerById(data, payment.customerId),
+    collector: teamMember(data, payment.collectedById),
+  };
+}
+
+export interface OwnerInbox {
+  transfers: PaymentContext[];
+  loans: OperationRow[];
+  count: number;
+}
+
+/** Lo que espera una decisión del dueño: transferencias por confirmar y préstamos por aprobar. */
+export function ownerInbox(data: DemoData, today: DayKey): OwnerInbox {
+  const transfers = pendingOwnerTransfers(data).map((payment) => paymentContext(data, payment));
+  const loans = data.operations
+    .filter((o) => o.status === "pending_approval")
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
+    .map((operation) => operationRow(data, operation, today));
+  return { transfers, loans, count: transfers.length + loans.length };
+}
+
+/** Operaciones activas de un cliente a las que les falta plata (para elegir cuál cobrar). */
+export function collectibleOperations(data: DemoData, customerId: string, today: DayKey): OperationRow[] {
+  return customerOperations(data, customerId, today).filter(
+    (row) => row.operation.status === "active" && row.summary.outstandingCents > 0,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Rendiciones y comisiones por persona
+// ---------------------------------------------------------------------------
+
+export interface HandoverRow {
+  handover: CashHandover;
+  collector: TeamMember | undefined;
+  receivedBy: TeamMember | undefined;
+  paymentCount: number;
+  /** Pagos de esta rendición que se anularon después (la rendición no se toca). */
+  voidedAfter: Payment[];
+}
+
+export function handoverRows(data: DemoData, collectorId?: string): HandoverRow[] {
+  return data.handovers
+    .filter((h) => !collectorId || h.collectorId === collectorId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .map((handover) => ({
+      handover,
+      collector: teamMember(data, handover.collectorId),
+      receivedBy: teamMember(data, handover.receivedById),
+      paymentCount: handover.paymentIds.length,
+      voidedAfter: data.payments.filter((p) => handover.paymentIds.includes(p.id) && p.status === "voided"),
+    }));
+}
+
+export function sellerCommissions(data: DemoData, sellerId: string): CommissionRow[] {
+  return commissionRows(data).filter((row) => row.commission.sellerId === sellerId);
+}
+
+/** Transferencias que el vendedor mandó directo al dueño y siguen esperando confirmación. */
+export function awaitingOwnerBy(data: DemoData, collectorId: string): PaymentContext[] {
+  return pendingOwnerTransfers(data)
+    .filter((payment) => payment.collectedById === collectorId)
+    .map((payment) => paymentContext(data, payment));
+}
+
+// ---------------------------------------------------------------------------
+// Recibo
+// ---------------------------------------------------------------------------
+
+export interface ReceiptLine {
+  installmentNumber: number;
+  amountCents: number;
+  /** El pago dejó esa cuota en cero. */
+  settled: boolean;
+}
+
+export interface ReceiptView extends PaymentContext {
+  lines: ReceiptLine[];
+  /** "Saldaste Cuota 2 y adelantaste USD 20 de Cuota 3": lo mismo que se dijo el día del cobro. */
+  description: string;
+  /** Lo imputado a cuotas + el recargo cobrado. */
+  totalCents: number;
+  /** Recargo que se sugirió y no se cobró. */
+  forgivenCents: number;
+  outstandingAfterCents: number;
+  /** Con este pago se terminó de pagar la operación. */
+  completed: boolean;
+  certificate: DebtFreeCertificate | undefined;
+  handover: CashHandover | undefined;
+}
+
+/** Todo lo que necesita el recibo, tomado de la foto que guardó el pago (no del estado de hoy). */
+export function receiptView(data: DemoData, paymentId: string): ReceiptView | null {
+  const payment = data.payments.find((p) => p.id === paymentId);
+  if (!payment) return null;
+  const context = paymentContext(data, payment);
+  const installments = new Map(data.installments.map((i) => [i.id, i]));
+  const allocations = data.allocations
+    .filter((a) => a.paymentId === payment.id)
+    .sort((a, b) => a.installmentNumber - b.installmentNumber);
+  const paidDay = isoToDayKey(payment.createdAt);
+  const completed = payment.outstandingAfterCents === 0;
+  return {
+    ...context,
+    lines: allocations.map((a) => ({
+      installmentNumber: a.installmentNumber,
+      amountCents: a.amountCents,
+      settled: a.settled,
+    })),
+    description: describeAllocation(
+      allocations.map((a) => ({
+        installmentNumber: a.installmentNumber,
+        amountCents: a.amountCents,
+        settles: a.settled,
+        dueDate: installments.get(a.installmentId)?.dueDate ?? paidDay,
+      })),
+      payment.currency,
+      paidDay,
+    ),
+    totalCents: paymentTotal(payment),
+    forgivenCents: Math.max(0, payment.lateFeeSuggestedCents - payment.lateFeeCents),
+    outstandingAfterCents: payment.outstandingAfterCents,
+    completed,
+    certificate: completed ? latestCertificate(data, payment.operationId) : undefined,
+    handover: payment.handoverId ? data.handovers.find((h) => h.id === payment.handoverId) : undefined,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Certificado de Libre de Deuda
+// ---------------------------------------------------------------------------
+
+/** El último certificado de una operación, vigente o revocado. */
+export function latestCertificate(data: DemoData, operationId: string): DebtFreeCertificate | undefined {
+  return [...data.certificates].reverse().find((c) => c.operationId === operationId);
+}
+
+export interface CertificateView {
+  certificate: DebtFreeCertificate;
+  operation: Operation | undefined;
+  customer: Customer | undefined;
+  /** "Raúl Fernández" */
+  holderName: string;
+  /** "**.***.412": lo único que se muestra del DNI en la verificación pública. */
+  dniMasked: string;
+}
+
+/** Busca un certificado por su código (sin importar mayúsculas ni espacios). Null si no existe. */
+export function certificateByCode(data: DemoData, code: string): CertificateView | null {
+  const normalized = code.trim().toUpperCase().replace(/\s+/g, "");
+  const certificate = data.certificates.find((c) => c.code === normalized);
+  if (!certificate) return null;
+  const customer = customerById(data, certificate.customerId);
+  return {
+    certificate,
+    operation: data.operations.find((o) => o.id === certificate.operationId),
+    customer,
+    holderName: fullName(customer),
+    dniMasked: customer ? maskDni(customer.dni) : "—",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Portal del cliente
+// ---------------------------------------------------------------------------
+
+export interface CustomerNext {
+  row: OperationRow;
+  installment: Installment;
+  status: InstallmentStatus;
+  /** Lo que falta de esa cuota. */
+  owedCents: number;
+}
+
+/** La cuota que el cliente tiene que pagar primero, entre todas sus operaciones activas. */
+export function customerNextInstallment(data: DemoData, customerId: string, today: DayKey): CustomerNext | null {
+  let best: CustomerNext | null = null;
+  for (const row of collectibleOperations(data, customerId, today)) {
+    const installment = row.summary.nextInstallment;
+    if (!installment) continue;
+    if (best && best.installment.dueDate <= installment.dueDate) continue;
+    best = {
+      row,
+      installment,
+      status: getInstallmentStatus(installment, today),
+      owedCents: Math.max(0, installment.amountCents - installment.paidCents),
+    };
+  }
+  return best;
+}
+
+/** Recibos válidos de un cliente, del más nuevo al más viejo. */
+export function customerReceipts(data: DemoData, customerId: string): PaymentContext[] {
+  return data.payments
+    .filter((p) => p.customerId === customerId && p.status === "valid")
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .map((payment) => paymentContext(data, payment));
+}
+
+/** Lo que hay que cobrarle hoy a una operación: lo vencido + lo que vence hoy, o la próxima cuota. */
+export function owedNowCents(row: OperationRow): number {
+  if (row.summary.dueNowCents > 0) return row.summary.dueNowCents;
+  const next = row.summary.nextInstallment;
+  return next ? Math.max(0, next.amountCents - next.paidCents) : 0;
 }
