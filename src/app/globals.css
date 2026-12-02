@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Sistema de diseño de NAPO CRÉDITOS — tema claro profesional.
+ *
+ * Paleta de grises de la marca: #E4E4E5 · #BEBEBE · #949494 · #7A7A7A · #545454 · #3C3C3C.
+ * El negro del logo queda para la marca (header, botón principal, documentos).
+ * Verde, ámbar y rojo existen SOLO para estados de plata (pagado, en mano, vencido).
+ *
+ * Todos los colores salen de variables en :root. Para sumar modo oscuro más adelante
+ * alcanza con otro bloque de variables ([data-theme="dark"]), sin tocar componentes.
+ *
+ * Clases:
+ *   bg-canvas (fondo de página), bg-surface (cards), bg-elevated (drawers/modales), bg-field (tracks/chips)
+ *   border-hairline (divisores), border-line (bordes de inputs y cards), border-focus
+ *   text-ink (negro de marca: cifras y títulos), text-fg (texto), text-fg-muted, text-fg-subtle, text-fg-faint
+ *   bg-ink + text-on-ink (botón principal y header)
+ *   success / warning / danger: -fill (relleno), -text (texto legible), -tint (fondo suave)
+ */
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+
+  /* Base */
+  --napo-canvas: #e4e4e5;
+  --napo-surface: #ffffff;
+  --napo-elevated: #ffffff;
+  --napo-field: #ededee;
+  --napo-hairline: #e4e4e5;
+  --napo-line: #bebebe;
+  --napo-focus: #545454;
+
+  /* Texto */
+  --napo-ink: #000000;
+  --napo-on-ink: #ffffff;
+  --napo-fg: #3c3c3c;
+  --napo-fg-muted: #545454;
+  --napo-fg-subtle: #7a7a7a;
+  --napo-fg-faint: #949494;
+
+  /* Estados de plata: relleno (marca), texto (contraste AA sobre blanco) y tinte */
+  --napo-success: #10b981;
+  --napo-success-text: #047857;
+  --napo-success-tint: #e8f7f0;
+  --napo-warning: #f59e0b;
+  --napo-warning-text: #a35404;
+  --napo-warning-tint: #fdf4e2;
+  --napo-danger: #ef4444;
+  --napo-danger-text: #b91c1c;
+  --napo-danger-tint: #fdecec;
+
+  /* shadcn */
+  --background: var(--napo-canvas);
+  --foreground: var(--napo-fg);
+  --card: var(--napo-surface);
+  --card-foreground: var(--napo-fg);
+  --popover: var(--napo-elevated);
+  --popover-foreground: var(--napo-fg);
+  --primary: var(--napo-ink);
+  --primary-foreground: var(--napo-on-ink);
+  --secondary: var(--napo-field);
+  --secondary-foreground: var(--napo-ink);
+  --muted: var(--napo-field);
+  --muted-foreground: var(--napo-fg-muted);
+  --accent: var(--napo-field);
+  --accent-foreground: var(--napo-ink);
+  --destructive: var(--napo-danger-text);
+  --border: var(--napo-line);
+  --input: var(--napo-line);
+  --ring: var(--napo-focus);
+  --radius: 0.75rem;
+}
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Tipografías: next/font define --font-montserrat y --font-inter en <html> */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display);
+
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px 0 rgb(60 60 60 / 0.06), 0 4px 14px -6px rgb(60 60 60 / 0.12);
+  --shadow-lift: 0 10px 30px -10px rgb(0 0 0 / 0.28), 0 2px 6px 0 rgb(0 0 0 / 0.08);
+  --shadow-sheet: 0 -12px 36px -16px rgb(0 0 0 / 0.3);
+
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-rise: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--napo-canvas);
+  --color-surface: var(--napo-surface);
+  --color-elevated: var(--napo-elevated);
+  --color-field: var(--napo-field);
+  --color-hairline: var(--napo-hairline);
+  --color-line: var(--napo-line);
+  --color-focus: var(--napo-focus);
+  --color-ink: var(--napo-ink);
+  --color-on-ink: var(--napo-on-ink);
+  --color-fg: var(--napo-fg);
+  --color-fg-muted: var(--napo-fg-muted);
+  --color-fg-subtle: var(--napo-fg-subtle);
+  --color-fg-faint: var(--napo-fg-faint);
+  --color-success: var(--napo-success);
+  --color-success-text: var(--napo-success-text);
+  --color-success-tint: var(--napo-success-tint);
+  --color-warning: var(--napo-warning);
+  --color-warning-text: var(--napo-warning-text);
+  --color-warning-tint: var(--napo-warning-tint);
+  --color-danger: var(--napo-danger);
+  --color-danger-text: var(--napo-danger-text);
+  --color-danger-tint: var(--napo-danger-tint);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-line outline-ring/50;
+  }
+  html {
+    @apply bg-canvas font-sans text-fg antialiased;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply min-h-dvh bg-canvas text-fg;
+  }
+  ::selection {
+    background: var(--napo-ink);
+    color: var(--napo-on-ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--napo-ink);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--napo-fg-subtle);
+  }
+  :focus-visible {
+    outline: 2px solid var(--napo-ink);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--napo-line) transparent;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Impresión: solo sale la hoja del recibo o del certificado. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  [data-print-root],
+  [data-print-root] * {
+    visibility: visible !important;
+  }
+  [data-print-root] {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+}
