@@ -31,7 +31,6 @@ export function DemoBar() {
 
   return (
     <div
-      data-theme="noche"
       data-print-hide
       className="fixed inset-x-0 top-0 z-40 border-b border-hairline bg-surface pt-safe text-fg"
     >
@@ -89,7 +88,6 @@ export function DemoMenuSheet() {
       onOpenChange={(next) => !next && ui.hide("demoMenu")}
       title="Opciones de la demo"
       description="Esto es solo para mostrar la app. En la versión real no aparece."
-      theme="noche"
     >
       <Panel>
         <Row

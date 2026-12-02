@@ -7,22 +7,20 @@ import { NapoLogo } from "@/components/brand/napo-logo";
 import { DemoBar } from "@/components/shell/demo-bar";
 import { GlobalSheets } from "@/components/shell/global-sheets";
 import { Toaster } from "@/components/ui/sonner";
-import { portalFor, themeFor } from "@/lib/theme";
+import { APP_THEME, portalFor } from "@/lib/theme";
 import { useDemoStore, useHydrated } from "@/store/demo-store";
 import { usePrefs } from "@/store/prefs-store";
 
 /** Deja en <html> el tema, el portal y el tamaño de letra que corresponden a la pantalla actual. */
 function ThemeSync() {
   const pathname = usePathname();
-  const sunMode = usePrefs((s) => s.sunMode);
   const textScale = usePrefs((s) => s.textScale);
   useEffect(() => {
-    const theme = themeFor(pathname, sunMode);
     const root = document.documentElement;
-    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-theme", APP_THEME);
     root.setAttribute("data-portal", portalFor(pathname));
     root.setAttribute("data-text", textScale);
-  }, [pathname, sunMode, textScale]);
+  }, [pathname, textScale]);
   return null;
 }
 

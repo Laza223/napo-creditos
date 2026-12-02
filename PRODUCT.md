@@ -50,7 +50,7 @@ Un mini-ERP propio para una financiera informal argentina: stock, ventas en cuot
 
 - Nombre: **NAPO CRÉDITOS**. Bajada: `COMPRA • VENTA • FINANCIACIÓN`. Lema: *TU PRÓXIMA COMPRA, MÁS CERCA*.
 - Logo: monograma N dentro de una escuadra abierta, en un aro blanco fino sobre negro. Rubros: vehículos, celulares, electrodomésticos.
-- Monocromo de banca privada: negro, superficies oscuras en capas, tipografía blanca, líneas finas. El color solo aparece con significado financiero (cobrado, en mano o parcial, vencido).
+- Monocromo de banca privada en papel: fondo blanco, tinta negra, líneas finas (decisión del dueño: nada de fondo negro). El color solo aparece con significado financiero (cobrado, en mano o parcial, vencido).
 - El portal del cliente va sobre fondo blanco tipo papel, con letra negra grande (decisión del dueño del producto).
 - Idioma: español rioplatense natural ("vos", "plata en mano", "rendir caja", "cuota", "Libre de Deuda", "alias"). Nada de inglés en la interfaz.
 - La configuración de marca está centralizada para poder clonar el producto para otra financiera.
@@ -75,4 +75,4 @@ Un mini-ERP propio para una financiera informal argentina: stock, ventas en cuot
 - Contraste mínimo 4,5:1 en toda la app y 7:1 en el portal del cliente.
 - Ningún estado se comunica solo con color.
 - El portal del cliente no usa tablas, no depende de gestos y permite agrandar la letra.
-- Uso a una mano y bajo el sol en el portal del vendedor ("Modo sol").
+- Uso a una mano y bajo el sol en el portal del vendedor (toda la app va en fondo blanco).

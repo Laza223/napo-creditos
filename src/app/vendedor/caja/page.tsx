@@ -4,20 +4,16 @@ import { BadgeDollarSign, Wallet } from "lucide-react";
 import { useMemo } from "react";
 import { Money } from "@/components/money/money";
 import { EmptyState, Notice, PageHeader, Section } from "@/components/shared/bits";
-import { Switch } from "@/components/ui/switch";
 import { DeviceActions, HandoverHistory, PaymentRows } from "@/components/views/caja-views";
 import { CommissionCard } from "@/components/views/commission-card";
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import { useCurrentMember, useDemoData, useOwnerName } from "@/store/demo-store";
-import { usePrefs } from "@/store/prefs-store";
 import { awaitingOwnerBy, handoverRows, moneyInHandByCollector, sellerCommissions } from "@/store/selectors";
 
 export default function SellerCashPage() {
   const data = useDemoData();
   const me = useCurrentMember();
   const ownerName = useOwnerName();
-  const sunMode = usePrefs((s) => s.sunMode);
-  const toggleSunMode = usePrefs((s) => s.toggleSunMode);
   const myId = me?.id ?? "";
 
   const inHand = useMemo(() => moneyInHandByCollector(data).find((row) => row.collectorId === myId), [data, myId]);
@@ -90,13 +86,6 @@ export default function SellerCashPage() {
       </Section>
 
       <Section title="Este celular">
-        <div className="mb-3 flex items-center gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3">
-          <label htmlFor="sun-mode" className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] font-semibold text-fg">Modo sol</span>
-            <span className="block text-[0.875rem] text-fg-muted">Pantalla blanca con letra negra, para leer bien en la calle.</span>
-          </label>
-          <Switch id="sun-mode" checked={sunMode} onCheckedChange={toggleSunMode} />
-        </div>
         <DeviceActions />
       </Section>
     </>

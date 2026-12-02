@@ -46,7 +46,6 @@ Tocá **Vendedor**. La frase: *"Lucas está en la calle, con una mano, y cobra e
    - Elegí cómo pagó: **Efectivo**, **Transferencia a mí** o **Transferencia a Napo**.
    - Cobrar → sale el **recibo** → **Enviar por WhatsApp**.
 4. **Catálogo** (abajo): precios y planes para mandarle al cliente. *"Acá no hay costos: al vendedor ni le llegan."*
-5. **Modo sol** (arriba): pantalla blanca para leer bajo el sol.
 
 ## Acto 3 · "Esto es lo de tus clientes" (Cliente: Raúl)
 

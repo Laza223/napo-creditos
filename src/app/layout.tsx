@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -31,13 +31,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-AR"
-      data-theme="noche"
+      data-theme="papel"
       data-portal="publico"
       suppressHydrationWarning
       className={`${atkinson.variable} ${atkinsonMono.variable} ${montserrat.variable}`}
     >
       <head>
-        {/* Deja el tema en <html> antes de pintar: sin parpadeo negro → blanco en el portal del cliente. */}
+        {/* Deja el tema en <html> antes de pintar: sin salto de la letra grande del cliente. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
