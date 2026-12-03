@@ -34,13 +34,13 @@ export function notifyCommissionChanges(changes: CommissionChange[], data: DemoD
     const customer = operation ? fullName(customerById(data, operation.customerId)) : "";
     const amount = formatMoney(change.amountCents, change.currency);
     if (change.to === "eligible") {
-      toast.success(`Se habilitó la comisión de ${seller}`, {
+      toast.success(`Comisión de ${seller} lista para pagar`, {
         description: `${customer} · ${amount}. La Cuota 1 ya está pagada y rendida.`,
         duration: 7000,
       });
     } else if (change.to === "pending" && change.from === "eligible") {
-      toast.warning(`La comisión de ${seller} volvió a pendiente`, {
-        description: `${customer} · ${amount}. La Cuota 1 ya no está pagada y rendida.`,
+      toast.warning(`La comisión de ${seller} quedó pendiente de nuevo`, {
+        description: `${customer} · ${amount}. La Cuota 1 ya no figura pagada y rendida.`,
         duration: 7000,
       });
     }

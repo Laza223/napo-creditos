@@ -60,8 +60,8 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
 
   if (!row || !row.customer) {
     return (
-      <BottomSheet open={open} onOpenChange={(next) => !next && close()} title="No encontramos esa operación">
-        <Notice tone="danger">Puede que se haya borrado al resetear la demo. Cerrá y volvé a buscarla.</Notice>
+      <BottomSheet open={open} onOpenChange={(next) => !next && close()} title="No encontramos ese crédito">
+        <Notice tone="danger">Puede que se haya borrado al reiniciar la demo. Cerrá y volvé a buscarlo.</Notice>
       </BottomSheet>
     );
   }
@@ -103,9 +103,9 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
         title="Cobro registrado"
         footer={
           <div className="flex flex-col gap-2">
-            <Button variant="whatsapp" size="lg" block onClick={sendReceipt}>
+            <Button variant="whatsapp" size="lg" block className="h-auto min-h-14 py-1.5 text-left leading-tight whitespace-normal" onClick={sendReceipt}>
               <MessageCircle aria-hidden />
-              Enviar recibo a {firstName} por WhatsApp
+              Mandar recibo a {firstName} por WhatsApp
             </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -138,7 +138,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
         <div className="mt-6 flex flex-col gap-3">
           <Notice tone="neutral" title={staffVoice(receipt.description) + "."}>
             {receipt.completed ? (
-              "Terminó de pagar: no debe nada por esta operación."
+              "Terminó de pagar: ya no debe nada."
             ) : (
               <>
                 Le queda por pagar <strong className="text-fg">{formatMoney(receipt.outstandingAfterCents, currency)}</strong>.
@@ -324,7 +324,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
               <li key={line.installmentId} className="flex items-center gap-3 px-3.5 py-2.5">
                 <ArrowRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
                 <span className="min-w-0 flex-1 text-[0.9375rem] text-fg">
-                  {line.settles ? "Salda " : line.dueDate > today ? "Adelanta de " : "A cuenta de "}
+                  {line.settles ? "Completa " : line.dueDate > today ? "Adelanta parte de " : "Paga parte de "}
                   <strong>{installmentLabel(line.installmentNumber)}</strong>
                   {!line.settles ? (
                     <span className="text-fg-muted">
@@ -339,7 +339,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
             <li className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[0.9375rem] text-fg-muted">
               <span>{allocation.outstandingAfterCents === 0 ? "Con esto termina de pagar" : "Después le queda por pagar"}</span>
               {allocation.outstandingAfterCents === 0 ? (
-                <Ring total={1} paid={1} size={22} stroke={3} label="Operación saldada" />
+                <Ring total={1} paid={1} size={22} stroke={3} label="Todo pago" />
               ) : (
                 <Money cents={allocation.outstandingAfterCents} currency={currency} className="font-semibold text-fg" />
               )}
@@ -354,7 +354,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
         <section className="mt-5 flex items-center gap-3 rounded-xl border border-hairline px-3.5 py-3">
           <label htmlFor="late-fee" className="min-w-0 flex-1">
             <span className="block text-[0.9375rem] font-semibold text-fg">
-              {chargeFee ? `Recargo por atraso: ${formatMoney(fee.totalCents, currency)}` : "Atraso perdonado"}
+              {chargeFee ? `Recargo por atraso: ${formatMoney(fee.totalCents, currency)}` : "Recargo perdonado"}
             </span>
             <span className="block text-[0.875rem] leading-snug text-fg-muted">
               {chargeFee
@@ -376,7 +376,7 @@ function PaymentFlow({ operationId, open }: { operationId: string; open: boolean
                 Copiar alias {brand.transferAlias}
               </CopyButton>
             ) : null}
-            <Field label="N.º de comprobante" optional>
+            <Field label="Nº de comprobante" optional>
               {({ id }) => (
                 <TextInput
                   id={id}
@@ -398,7 +398,7 @@ function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase("es-AR") + text.slice(1);
 }
 
-/** El recibo le habla al cliente ("saldaste"); en la pantalla del cobrador se cuenta en tercera persona. */
+/** El recibo le habla al cliente ("completaste"); en la pantalla del cobrador se cuenta en tercera persona. */
 function staffVoice(text: string): string {
-  return capitalize(text.replace(/saldaste/g, "saldó").replace(/adelantaste/g, "adelantó").replace(/pagaste/g, "pagó"));
+  return capitalize(text.replace(/completaste/gi, "completó").replace(/adelantaste/gi, "adelantó").replace(/pagaste/gi, "pagó"));
 }

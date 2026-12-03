@@ -35,22 +35,22 @@ export default function OwnerOperationsPage() {
 
   return (
     <>
-      <PageHeader title="Operaciones" subtitle="Todas las ventas en cuotas y los préstamos." backHref="/admin" />
+      <PageHeader title="Ventas y préstamos" subtitle="Todo lo que vendiste en cuotas y los préstamos." backHref="/admin" />
       <Segmented
-        ariaLabel="Qué operaciones ver"
+        ariaLabel="Qué ventas y préstamos ver"
         value={filter}
         onChange={setFilter}
         options={[
-          { value: "active", label: "En curso" },
+          { value: "active", label: "Activos" },
           { value: "pending", label: "Por aprobar" },
-          { value: "done", label: "Cerradas" },
+          { value: "done", label: "Terminados" },
         ]}
       />
       <div className="mt-3">
         <SearchBox value={query} onChange={setQuery} placeholder="Buscar por cliente o DNI" />
       </div>
       {rows.length === 0 ? (
-        <EmptyState icon={FileSearch} title="No hay operaciones acá" className="mt-4">
+        <EmptyState icon={FileSearch} title="No hay ventas ni préstamos acá" className="mt-4">
           {query ? "Revisá cómo está escrito el nombre o probá en otra pestaña." : "Cuando haya, aparecen en esta lista."}
         </EmptyState>
       ) : (

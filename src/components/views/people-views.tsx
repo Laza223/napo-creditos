@@ -59,7 +59,7 @@ export function CustomerListView({ base }: { base: "/admin" | "/vendedor" }) {
         right={
           <Button variant="secondary" onClick={() => ui.show("customerForm", true)}>
             <UserPlus aria-hidden />
-            Nuevo
+            Agregar
           </Button>
         }
       />
@@ -108,7 +108,7 @@ export function CustomerDetailView({ base, customerId }: { base: "/admin" | "/ve
       <>
         <PageHeader title="Cliente" backHref={`${base}/clientes`} />
         <EmptyState icon={UserRound} title="No encontramos a ese cliente">
-          Puede que se haya borrado al resetear la demo. Volvé a la lista de clientes.
+          Puede que se haya borrado al reiniciar la demo. Volvé a la lista de clientes.
         </EmptyState>
       </>
     );
@@ -154,9 +154,9 @@ export function CustomerDetailView({ base, customerId }: { base: "/admin" | "/ve
         </Button>
       </div>
 
-      <Section title="Sus operaciones">
+      <Section title="Sus ventas y préstamos">
         {operations.length === 0 ? (
-          <EmptyState icon={ShoppingBag} title="Todavía no tiene operaciones">
+          <EmptyState icon={ShoppingBag} title="Todavía no tiene ventas ni préstamos">
             Cargale una venta en cuotas o un préstamo con los botones de arriba.
           </EmptyState>
         ) : (
@@ -182,7 +182,7 @@ export function CustomerDetailView({ base, customerId }: { base: "/admin" | "/ve
         <div className="mt-3 flex flex-col gap-2">
           <Button variant="whatsapp" block onClick={sendAccess}>
             <MessageCircle aria-hidden />
-            Enviarle su acceso por WhatsApp
+            Mandarle el acceso por WhatsApp
           </Button>
           {isOwner ? (
             <Button

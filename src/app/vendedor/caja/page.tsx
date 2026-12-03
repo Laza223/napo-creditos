@@ -59,7 +59,7 @@ export default function SellerCashPage() {
       )}
 
       {awaiting.length > 0 ? (
-        <Section title={`Transferencias que confirma ${ownerName}`}>
+        <Section title={`Transferencias directo a ${ownerName}`}>
           <PaymentRows payments={awaiting.map((context) => context.payment)} />
           <p className="mt-2 text-[0.875rem] text-fg-muted">
             Fueron directo a la cuenta de {ownerName}. No suman a tu plata en mano.
@@ -81,11 +81,11 @@ export default function SellerCashPage() {
         )}
       </Section>
 
-      <Section title="Rendiciones anteriores">
+      <Section title="Plata que ya rendiste">
         <HandoverHistory rows={handovers} showCollector={false} />
       </Section>
 
-      <Section title="Este celular">
+      <Section title="Tu cuenta y esta app">
         <DeviceActions />
       </Section>
     </>

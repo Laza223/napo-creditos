@@ -28,7 +28,7 @@ export default function OwnerCashPage() {
   const eligibleCount = commissions.filter((row) => row.commission.status === "eligible").length;
 
   const tabs: { id: Tab; label: string; count: number }[] = [
-    { id: "hand", label: "En mano", count: inHand.length },
+    { id: "hand", label: "Sin rendir", count: inHand.length },
     { id: "transfers", label: "Transferencias", count: transfers.length },
     { id: "commissions", label: "Comisiones", count: eligibleCount },
     { id: "handovers", label: "Rendiciones", count: 0 },
@@ -73,7 +73,7 @@ export default function OwnerCashPage() {
         {tab === "hand" ? (
           inHand.length === 0 ? (
             <EmptyState icon={Wallet} title="Todo rendido">
-              Ningún cobrador tiene plata tuya en la mano. Cuando cobren en efectivo, aparece acá.
+              Ningún cobrador tiene plata tuya en la mano. Cuando cobren en efectivo o reciban transferencias en su cuenta, aparece acá.
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-6">
@@ -89,7 +89,7 @@ export default function OwnerCashPage() {
                       <MoneyStack value={row.total} className="items-end" rowClassName="text-[1.625rem] leading-tight font-bold text-fg" />
                     </div>
                     <Button block className="mt-3" onClick={() => ui.show("handover", row.collectorId)}>
-                      Rendir la caja de {row.collector?.firstName ?? "el cobrador"}
+                      Recibir plata de {row.collector?.firstName ?? "el cobrador"}
                     </Button>
                   </div>
                   <div className="mt-3">
@@ -125,7 +125,7 @@ export default function OwnerCashPage() {
             <>
               <dl className="mb-4 divide-y divide-hairline rounded-2xl border border-hairline bg-surface px-4">
                 <div className="flex items-baseline justify-between gap-3 py-3">
-                  <dt className="text-[0.9375rem] text-fg">Para liquidar ahora</dt>
+                  <dt className="text-[0.9375rem] text-fg">Para pagarles ahora</dt>
                   <dd className="num text-lg font-bold text-success-text">{formatByCurrency(commissionTotals(commissions, "eligible"))}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 py-3">
@@ -134,7 +134,7 @@ export default function OwnerCashPage() {
                 </div>
               </dl>
               <Notice tone="neutral" icon={CircleCheck} className="mb-4">
-                Una comisión se habilita sola cuando la Cuota 1 está pagada y esa plata ya te la rindieron.
+                La comisión queda lista para pagar cuando el cliente paga la Cuota 1 y el cobrador ya te entregó esa plata.
               </Notice>
               <div className="flex flex-col gap-3">
                 {commissions.map((row) => (

@@ -32,8 +32,8 @@ export default function CustomerOperationPage() {
     return (
       <>
         <BackHome />
-        <EmptyState icon={FileQuestion} title="No encontramos esa compra" className="mt-3">
-          Volvé al inicio y tocá la compra que querés ver.
+        <EmptyState icon={FileQuestion} title="No encontramos esa cuenta" className="mt-3">
+          Volvé al inicio y tocá la que querés ver.
         </EmptyState>
       </>
     );
@@ -56,7 +56,7 @@ export default function CustomerOperationPage() {
           <p className="mt-1 text-base leading-snug text-fg-muted">
             {summary.outstandingCents > 0
               ? `Te falta pagar ${formatMoney(summary.outstandingCents, operation.currency)}`
-              : "Terminaste de pagar. Es tuyo."}
+              : "Terminaste de pagar. No debés nada."}
           </p>
         </div>
       </div>
@@ -69,7 +69,7 @@ export default function CustomerOperationPage() {
         <InstallmentList row={row} voice="customer" />
       </Section>
 
-      <Section title="Tus recibos de esta compra">
+      <Section title="Tus recibos de estos pagos">
         <PaymentList operationId={operation.id} voice="customer" />
       </Section>
     </>

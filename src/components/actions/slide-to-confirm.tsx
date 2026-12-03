@@ -101,7 +101,7 @@ export function SlideToConfirm({
           }
         }}
         className={cn(
-          "relative flex h-16 w-full touch-none items-center overflow-hidden rounded-full border-[1.5px] select-none",
+          "relative flex min-h-16 w-full touch-none items-center overflow-hidden rounded-full border-[1.5px] select-none",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
           styles.track,
           disabled && "opacity-50",
@@ -115,13 +115,13 @@ export function SlideToConfirm({
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-0 right-4 left-[4.75rem] flex flex-col justify-center leading-tight transition-opacity",
+            "pointer-events-none relative order-last mr-4 ml-4 flex min-w-0 flex-1 flex-col justify-center py-2 leading-tight transition-opacity",
             styles.text,
           )}
           style={{ opacity: Math.max(0.15, 1 - offset / Math.max(1, max * 0.7)) }}
         >
-          <span className="truncate text-base font-bold">{hint ? "Arrastrá el círculo hasta el final" : label}</span>
-          {detail && !hint ? <span className="truncate text-[0.875rem] font-semibold opacity-80">{detail}</span> : null}
+          <span className="text-base leading-tight font-bold text-balance">{hint ? "Arrastrá el círculo hasta el final" : label}</span>
+          {detail && !hint ? <span className="text-[0.875rem] leading-tight font-semibold text-balance opacity-80">{detail}</span> : null}
         </span>
         <span
           key={nudge}

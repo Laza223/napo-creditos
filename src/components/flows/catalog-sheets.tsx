@@ -74,7 +74,7 @@ function CustomerFlow({ open }: { open: boolean }) {
               }
             >
               <MessageCircle aria-hidden />
-              Enviarle el acceso por WhatsApp
+              Mandarle el acceso por WhatsApp
             </Button>
             <Button
               variant="secondary"
@@ -313,8 +313,8 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
           {({ id, describedBy }) => <MoneyField id={id} describedBy={describedBy} currency={currency} valueCents={cost} onChangeCents={setCost} />}
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Identificador" optional>
+        <div className="grid grid-cols-2 items-end gap-3">
+          <Field label="Patente, IMEI o serie" optional>
             {({ id }) => (
               <NativeSelect id={id} value={identifierLabel} onChange={(event) => setIdentifierLabel(event.target.value)}>
                 <option value="">No lleva</option>
@@ -353,11 +353,11 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
               </div>
             </div>
             <TextInput
-              className="mt-3"
+              className="mt-3 placeholder:text-[0.875rem]"
               value={stockNote}
               onChange={(event) => setStockNote(event.target.value)}
-              placeholder="Motivo del ajuste (opcional)"
-              aria-label="Motivo del ajuste de stock"
+              placeholder="Por qué cambiás el stock (opcional)"
+              aria-label="Por qué cambiás el stock"
               autoComplete="off"
             />
             {movements.length > 0 ? (
@@ -365,7 +365,7 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
                 {movements.map((movement) => (
                   <li key={movement.id} className="flex items-baseline justify-between gap-3 py-2 text-[0.875rem]">
                     <span className="min-w-0 text-fg-muted">
-                      <span className="text-fg">{movement.note ?? (movement.reason === "alta" ? "Alta del producto" : "Ajuste")}</span>
+                      <span className="text-fg">{movement.note ?? (movement.reason === "alta" ? "Stock inicial" : "Ajuste")}</span>
                       <span className="block">
                         {formatDateTime(movement.createdAt)} h · {teamMember(data, movement.actorId)?.firstName ?? "—"}
                       </span>
@@ -388,7 +388,7 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
 
         <section>
           <h3 className="text-[0.9375rem] font-semibold text-fg">Planes de cuotas</h3>
-          <p className="mt-0.5 text-[0.875rem] text-fg-muted">Los armás vos, a mano. Poné el precio final que paga el cliente.</p>
+          <p className="mt-0.5 text-[0.875rem] text-fg-muted">Los armás vos, a mano. Poné el precio total final que paga el cliente.</p>
           <div className="mt-3 flex flex-col gap-3">
             {plans.map((plan, index) => {
               const count = Number(plan.count) || 0;
@@ -405,10 +405,10 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
                     ) : null}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Precio final" className="col-span-2">
-                      {({ id }) => <MoneyField id={id} currency={currency} valueCents={plan.total} onChangeCents={(total) => updatePlan(plan.key, { total })} />}
+                    <Field label="Precio total final" hint="Incluye la entrega si tiene" className="col-span-2">
+                      {({ id, describedBy }) => <MoneyField id={id} describedBy={describedBy} currency={currency} valueCents={plan.total} onChangeCents={(total) => updatePlan(plan.key, { total })} />}
                     </Field>
-                    <Field label="Entrega" optional className="col-span-2">
+                    <Field label="Entrega inicial" optional className="col-span-2">
                       {({ id }) => <MoneyField id={id} currency={currency} valueCents={plan.down} onChangeCents={(down) => updatePlan(plan.key, { down })} />}
                     </Field>
                     <Field label="Cuotas">
@@ -487,7 +487,7 @@ function ProductFlow({ productId, open }: { productId: string | null; open: bool
           <label htmlFor="product-active" className="min-w-0 flex-1">
             <span className="block text-[0.9375rem] font-semibold text-fg">A la venta</span>
             <span className="block text-[0.875rem] text-fg-muted">
-              {active ? "Los vendedores lo ven en su catálogo." : "Oculto: no aparece en el catálogo de los vendedores."}
+              {active ? "Los vendedores lo ven en su catálogo." : "Pausado: no aparece en el catálogo de los vendedores."}
             </span>
           </label>
           <Switch id="product-active" checked={active} onCheckedChange={setActive} />

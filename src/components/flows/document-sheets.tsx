@@ -31,7 +31,7 @@ export function ReceiptSheet() {
   if (!view || !view.customer || !view.operation) {
     return (
       <BottomSheet open={open} onOpenChange={(next) => !next && close()} title="Recibo">
-        <Notice tone="danger">No encontramos ese recibo. Puede que la demo se haya reseteado.</Notice>
+        <Notice tone="danger">No encontramos ese recibo. Puede que la demo se haya reiniciado.</Notice>
       </BottomSheet>
     );
   }
@@ -72,7 +72,7 @@ export function ReceiptSheet() {
           {voided ? null : (
             <Button variant="whatsapp" size="lg" block onClick={send}>
               <MessageCircle aria-hidden />
-              {isCustomer ? "Mandar por WhatsApp" : `Enviar a ${customer.firstName} por WhatsApp`}
+              {isCustomer ? "Mandar por WhatsApp" : `Mandar a ${customer.firstName} por WhatsApp`}
             </Button>
           )}
           <Button variant="secondary" block onClick={() => window.print()}>
@@ -135,7 +135,7 @@ export function CertificateSheet() {
   if (!view || !view.customer || !view.operation) {
     return (
       <BottomSheet open={open} onOpenChange={(next) => !next && close()} title="Libre de Deuda">
-        <Notice tone="danger">No encontramos ese certificado. Puede que la demo se haya reseteado.</Notice>
+        <Notice tone="danger">No encontramos ese certificado. Puede que la demo se haya reiniciado.</Notice>
       </BottomSheet>
     );
   }
@@ -174,7 +174,7 @@ export function CertificateSheet() {
               }
             >
               <MessageCircle aria-hidden />
-              {isCustomer ? "Mandar por WhatsApp" : `Enviar a ${customer.firstName} por WhatsApp`}
+              {isCustomer ? "Mandar por WhatsApp" : `Mandar a ${customer.firstName} por WhatsApp`}
             </Button>
           )}
           <div className="grid grid-cols-2 gap-2">

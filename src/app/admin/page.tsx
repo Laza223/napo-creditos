@@ -32,7 +32,7 @@ export default function OwnerHomePage() {
       <h1 className="text-2xl leading-tight font-semibold text-fg">Hola, {me?.firstName}</h1>
       <p className="mt-1 text-[0.9375rem] text-fg-muted first-letter:uppercase">{formatDayLong(today)}</p>
 
-      <Section title="Plata tuya en mano de los cobradores" className="mt-5">
+      <Section title="Plata que tienen tus cobradores" className="mt-5">
         {inHand.length === 0 ? (
           <Notice tone="success" icon={CircleCheck} title="Todo rendido">
             Ningún cobrador tiene plata tuya en la mano.
@@ -54,7 +54,7 @@ export default function OwnerHomePage() {
                     <MoneyStack value={row.total} className="items-end" rowClassName="text-[1.625rem] leading-tight font-bold text-fg" />
                   </div>
                   <Button block className="mt-3" onClick={() => ui.show("handover", row.collectorId)}>
-                    Rendir la caja de {name}
+                    Recibir plata de {name}
                   </Button>
                 </div>
               );
@@ -63,9 +63,9 @@ export default function OwnerHomePage() {
         )}
       </Section>
 
-      <Section title={inbox.count === 0 ? "Decisiones pendientes" : inbox.count === 1 ? "Te espera 1 decisión" : `Te esperan ${inbox.count} decisiones`}>
+      <Section title={inbox.count === 0 ? "Para revisar" : inbox.count === 1 ? "Tenés 1 pendiente de confirmar" : `Tenés ${inbox.count} pendientes de confirmar`}>
         {inbox.count === 0 ? (
-          <Notice tone="success" icon={CircleCheck} title="Nada espera tu decisión">
+          <Notice tone="success" icon={CircleCheck} title="No tenés nada para revisar">
             No hay transferencias por confirmar ni préstamos por aprobar.
           </Notice>
         ) : (
@@ -84,7 +84,7 @@ export default function OwnerHomePage() {
         title={overdue.length === 0 ? "Cuotas vencidas" : `Cuotas vencidas · ${overdue.length}`}
         action={
           <Link href="/admin/operaciones" className="flex h-12 items-center text-[0.9375rem] font-semibold text-fg underline">
-            Ver todo
+            Ver todos los créditos
           </Link>
         }
       >
@@ -95,7 +95,7 @@ export default function OwnerHomePage() {
         ) : (
           <>
             <AgendaList items={overdue} showSeller />
-            <p className="mt-2 text-[0.875rem] text-fg-muted">Tocá un nombre para cobrarle o el globo para recordarle por WhatsApp.</p>
+            <p className="mt-2 text-[0.875rem] text-fg-muted">Tocá un nombre para cobrarle o el ícono de WhatsApp para mandarle recordatorio.</p>
           </>
         )}
       </Section>
@@ -128,10 +128,10 @@ export default function OwnerHomePage() {
         <dl className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface px-4">
           {[
             { label: "Te deben en total", hint: "Todas las cuotas que faltan cobrar", value: kpis.capitalOnStreet },
-            { label: "Vencido", hint: kpis.overdue.count === 1 ? "1 cuota atrasada" : `${kpis.overdue.count} cuotas atrasadas`, value: kpis.overdue.amount },
+            { label: "Plata atrasada", hint: kpis.overdue.count === 1 ? "1 cuota atrasada" : `${kpis.overdue.count} cuotas atrasadas`, value: kpis.overdue.amount },
             { label: "Cobrado hoy", hint: "Entre todos los cobradores", value: kpis.collectedToday },
             { label: "Cobrado esta semana", hint: "Desde el lunes", value: kpis.collectedWeek },
-            { label: "Ganancia estimada", hint: "De las operaciones en curso, si se cobran completas", value: profit },
+            { label: "Ganancia si se cobra todo", hint: "De las ventas y préstamos activos", value: profit },
           ].map((item) => (
             <div key={item.label} className="flex items-start justify-between gap-4 py-3">
               <dt className="min-w-0">

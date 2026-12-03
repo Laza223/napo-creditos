@@ -126,7 +126,7 @@ describe("imputación FIFO", () => {
     const result = allocatePaymentFIFO(installments, $(40_000));
     if (!result.ok) throw new Error();
     expect(describeAllocation(result.allocations, "ARS", "2026-11-10")).toBe(
-      "Saldaste Cuota 2 y adelantaste $ 25.000 de Cuota 3",
+      "Completaste Cuota 2 y adelantaste $ 25.000 de Cuota 3",
     );
   });
 });
@@ -228,7 +228,7 @@ describe("comisiones antifraude", () => {
       nameOf,
     });
     expect(result.status).toBe("pending");
-    expect(result.reason).toBe("Cuota 1 pagada al 100%, pero falta rendir $ 50.000 de Lucas.");
+    expect(result.reason).toBe("Cuota 1 paga completa, pero falta rendir $ 50.000 de Lucas.");
   });
   it("se habilita cuando la Cuota 1 está pagada y rendida", () => {
     const result = evaluateCommission({
@@ -250,7 +250,7 @@ describe("comisiones antifraude", () => {
       payments: [],
       nameOf,
     });
-    expect(result).toEqual({ status: "pending", reason: "Cuota 1 con pago parcial: faltan $ 30.000." });
+    expect(result).toEqual({ status: "pending", reason: "De la Cuota 1 se pagó una parte: faltan $ 30.000." });
   });
   it("una transferencia al dueño sin confirmar también frena la comisión", () => {
     const result = evaluateCommission({

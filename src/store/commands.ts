@@ -163,9 +163,9 @@ function validateProduct(input: ProductInput): string | null {
   for (const [index, plan] of input.plans.entries()) {
     const n = index + 1;
     if (plan.installmentsCount < 1) return `Plan ${n}: tiene que tener al menos 1 cuota.`;
-    if (plan.totalCents <= 0) return `Plan ${n}: falta el precio final financiado.`;
+    if (plan.totalCents <= 0) return `Plan ${n}: falta el precio total final.`;
     if (plan.downPaymentCents < 0 || plan.downPaymentCents >= plan.totalCents) {
-      return `Plan ${n}: la entrega tiene que ser menor al precio final.`;
+      return `Plan ${n}: la entrega inicial tiene que ser menor al precio total final.`;
     }
   }
   return null;
@@ -213,7 +213,7 @@ export function createProduct(
     delta: input.initialStock,
     stockAfter: input.initialStock,
     reason: "alta",
-    note: "Alta de producto",
+    note: "Stock inicial",
     operationId: null,
     actorId: ctx.actor.id,
     createdAt: ctx.now.toISOString(),
@@ -466,7 +466,7 @@ export function createSale(
     productId: product.id,
     planId: catalogPlan && !input.customPlan ? catalogPlan.id : null,
     itemName: product.name,
-    itemIdentifierLabel: itemIdentifier ? (product.identifierLabel ?? "Identificador") : null,
+    itemIdentifierLabel: itemIdentifier ? (product.identifierLabel ?? "Dato") : null,
     itemIdentifier,
     itemCostCents: product.costCents,
     principalCents: 0,
@@ -721,12 +721,12 @@ export function registerPayment(
   ctx: CommandContext,
 ): CommandResult<{ outcome: PaymentOutcome }> {
   const operation = data.operations.find((o) => o.id === input.operationId);
-  if (!operation) return fail("No encontramos esa operación.");
+  if (!operation) return fail("No encontramos ese crédito.");
   if (operation.status !== "active") {
     return fail(
       operation.status === "pending_approval"
         ? "Este préstamo todavía no fue aprobado por el dueño."
-        : "Esta operación no tiene cuotas para cobrar.",
+        : "Este crédito no tiene cuotas para cobrar.",
     );
   }
   if (!Number.isSafeInteger(input.lateFeeCents) || input.lateFeeCents < 0) {
@@ -947,10 +947,10 @@ export function payCommission(
   input: { commissionId: string },
   ctx: CommandContext,
 ): CommandResult<{ commission: Commission }> {
-  if (ctx.actor.role !== "owner") return fail("Solo el dueño liquida comisiones.");
+  if (ctx.actor.role !== "owner") return fail("Solo el dueño paga comisiones.");
   const current = data.commissions.find((c) => c.id === input.commissionId);
   if (!current) return fail("No encontramos esa comisión.");
-  if (current.status !== "eligible") return fail("La comisión todavía no está habilitada.");
+  if (current.status !== "eligible") return fail("La comisión todavía no está lista para pagar.");
   const commission: Commission = { ...current, status: "paid", paidAt: ctx.now.toISOString() };
   return {
     ok: true,
@@ -975,11 +975,11 @@ export function overrideCommission(
   input: { commissionId: string; reason: string },
   ctx: CommandContext,
 ): CommandResult<{ commission: Commission }> {
-  if (ctx.actor.role !== "owner") return fail("Solo el dueño habilita comisiones a mano.");
-  if (!input.reason.trim()) return fail("Escribí el motivo de la excepción.");
+  if (ctx.actor.role !== "owner") return fail("Solo el dueño puede liberar comisiones antes.");
+  if (!input.reason.trim()) return fail("Escribí el motivo para liberarla antes.");
   const current = data.commissions.find((c) => c.id === input.commissionId);
   if (!current) return fail("No encontramos esa comisión.");
-  if (current.status !== "pending") return fail("La comisión ya estaba habilitada.");
+  if (current.status !== "pending") return fail("La comisión ya estaba lista para pagar.");
   const commission: Commission = {
     ...current,
     status: "eligible",
@@ -1017,7 +1017,7 @@ export function updateCommissionAmount(
   }
   const current = data.commissions.find((c) => c.id === input.commissionId);
   if (!current) return fail("No encontramos esa comisión.");
-  if (current.status === "paid") return fail("Esa comisión ya se liquidó: no se puede cambiar.");
+  if (current.status === "paid") return fail("Esa comisión ya se pagó: no se puede cambiar.");
   const commission: Commission = { ...current, amountCents: input.amountCents };
   return {
     ok: true,
@@ -1040,7 +1040,7 @@ export function updateBrandSettings(
 ): CommandResult<{ brand: BrandSettings }> {
   if (ctx.actor.role !== "owner") return fail("Solo el dueño cambia la configuración.");
   const brand: BrandSettings = { ...data.brand, ...input };
-  if (!brand.brandName.trim()) return fail("El nombre de la marca no puede quedar vacío.");
+  if (!brand.brandName.trim()) return fail("El nombre del negocio no puede quedar vacío.");
   if (!brand.transferAlias.trim()) return fail("Poné el alias para transferencias.");
   return { ok: true, brand, commissionChanges: [], data: touch({ ...data, brand }) };
 }

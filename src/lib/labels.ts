@@ -23,40 +23,40 @@ export interface StatusLabel {
 export const INSTALLMENT_STATUS: Record<InstallmentStatus, StatusLabel> = {
   paid: { label: "Pagada", tone: "success" },
   overdue: { label: "Vencida", tone: "danger" },
-  partial: { label: "Pago parcial", tone: "warning" },
+  partial: { label: "Pagó una parte", tone: "warning" },
   pending: { label: "Pendiente", tone: "neutral" },
 };
 
 export const OPERATION_STATUS: Record<OperationStatus, StatusLabel> = {
-  pending_approval: { label: "Esperando aprobación", tone: "warning" },
-  active: { label: "En curso", tone: "neutral" },
+  pending_approval: { label: "Falta aprobar", tone: "warning" },
+  active: { label: "Activa", tone: "neutral" },
   completed: { label: "Terminada de pagar", tone: "success" },
   rejected: { label: "Rechazada", tone: "danger" },
-  cancelled: { label: "Cancelada", tone: "neutral" },
+  cancelled: { label: "Anulada", tone: "neutral" },
 };
 
 export const RECONCILIATION_STATUS: Record<ReconciliationStatus, StatusLabel> = {
-  unreconciled: { label: "En mano, sin rendir", tone: "warning" },
-  pending_owner_verification: { label: "Transferencia por confirmar", tone: "warning" },
+  unreconciled: { label: "Sin rendir", tone: "warning" },
+  pending_owner_verification: { label: "Falta confirmar que entró", tone: "warning" },
   reconciled: { label: "Rendido", tone: "success" },
 };
 
 export const COMMISSION_STATUS: Record<CommissionStatus, StatusLabel> = {
   pending: { label: "Pendiente", tone: "warning" },
-  eligible: { label: "Habilitada", tone: "success" },
-  paid: { label: "Liquidada", tone: "neutral" },
+  eligible: { label: "Lista para pagar", tone: "success" },
+  paid: { label: "Pagada", tone: "neutral" },
 };
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
   cash: "Efectivo",
   transfer_collector: "Transferencia al cobrador",
-  transfer_owner: "Transferencia directa al dueño",
+  transfer_owner: "Transferencia a la cuenta del negocio",
 };
 
 export const METHOD_SHORT: Record<PaymentMethod, string> = {
   cash: "Efectivo",
   transfer_collector: "Transf. al cobrador",
-  transfer_owner: "Transf. al dueño",
+  transfer_owner: "Transf. al negocio",
 };
 
 export const CATEGORY_LABEL: Record<ProductCategory, string> = {

@@ -44,7 +44,7 @@ export function TransferCard({ context }: { context: PaymentContext }) {
             tone: "yes",
             onClick: () => {
               const result = demoActions.confirmOwnerTransfer({ paymentId: payment.id });
-              if (handleResult(result, null)) toastWithUndo(`Confirmaste ${amount} de ${fullName(customer)}`, "Ya cuenta como plata tuya.");
+              if (handleResult(result, null)) toastWithUndo(`Confirmaste ${amount} de ${fullName(customer)}`, "Quedó confirmada en tu caja.");
             },
           },
         ]}
@@ -82,7 +82,7 @@ export function LoanRequestCard({ row }: { row: OperationRow }) {
             icon: X,
             tone: "no",
             onClick: () => {
-              const result = demoActions.rejectLoan({ operationId: operation.id, reason: "No dejó un motivo escrito." });
+              const result = demoActions.rejectLoan({ operationId: operation.id, reason: "Sin motivo cargado." });
               if (handleResult(result, null)) toastWithUndo(`Rechazaste el préstamo de ${firstName}`);
             },
           },

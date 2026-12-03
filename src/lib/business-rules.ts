@@ -96,11 +96,11 @@ export function buildInstallmentSchedule(input: ScheduleInput): Result<{ install
     return { ok: false, error: "Tiene que haber al menos 1 cuota." };
   }
   if (downPaymentCents < 0 || downPaymentCents >= totalCents) {
-    return { ok: false, error: "La entrega tiene que ser menor al total." };
+    return { ok: false, error: "La entrega inicial tiene que ser menor al total." };
   }
   const financed = totalCents - downPaymentCents;
   if (financed < installmentsCount) {
-    return { ok: false, error: "El monto a financiar es muy chico para esa cantidad de cuotas." };
+    return { ok: false, error: "El monto que queda en cuotas es muy chico para esa cantidad." };
   }
   if (input.dueDates && input.dueDates.length !== installmentsCount) {
     return { ok: false, error: "Tiene que haber un vencimiento por cada cuota." };
@@ -257,7 +257,7 @@ export function allocatePaymentFIFO(
   if (amountCents > outstanding) {
     return {
       ok: false,
-      error: "El monto supera lo que falta pagar de toda la operación.",
+      error: "El monto es mayor a todo lo que falta pagar.",
     };
   }
 
@@ -299,7 +299,7 @@ export function describeAllocation(
   const partial = allocations.filter((a) => !a.settles);
   const parts: string[] = [];
   if (settled.length) {
-    parts.push(`saldaste ${joinSpanish(settled)}`);
+    parts.push(`completaste ${joinSpanish(settled)}`);
   }
   for (const allocation of partial) {
     const verb = allocation.dueDate > today ? "adelantaste" : "pagaste";
@@ -416,20 +416,20 @@ export function evaluateCommission(args: {
   const currency = operation.currency;
 
   if (commission.status === "paid") {
-    return { status: "paid", reason: "Comisión liquidada al vendedor." };
+    return { status: "paid", reason: "Comisión pagada al vendedor." };
   }
   if (commission.overrideReason) {
-    return { status: "eligible", reason: `Habilitada a mano: ${commission.overrideReason}` };
+    return { status: "eligible", reason: `Liberada a mano: ${commission.overrideReason}` };
   }
   if (operation.status === "pending_approval") {
-    return { status: "pending", reason: "El préstamo todavía espera la aprobación del dueño." };
+    return { status: "pending", reason: "El préstamo todavía espera que lo apruebe el dueño." };
   }
   if (operation.status === "rejected" || operation.status === "cancelled") {
-    return { status: "pending", reason: "La operación no está activa." };
+    return { status: "pending", reason: "Este crédito no está activo." };
   }
 
   const first = installments.find((i) => i.operationId === operation.id && i.number === 1);
-  if (!first) return { status: "pending", reason: "La operación no tiene Cuota 1." };
+  if (!first) return { status: "pending", reason: "Este crédito no tiene Cuota 1." };
 
   const remaining = remainingCents(first);
   if (first.paidCents === 0) {
@@ -438,7 +438,7 @@ export function evaluateCommission(args: {
   if (remaining > 0) {
     return {
       status: "pending",
-      reason: `Cuota 1 con pago parcial: faltan ${formatMoney(remaining, currency)}.`,
+      reason: `De la Cuota 1 se pagó una parte: faltan ${formatMoney(remaining, currency)}.`,
     };
   }
 
@@ -465,14 +465,14 @@ export function evaluateCommission(args: {
     );
     return {
       status: "pending",
-      reason: `Cuota 1 pagada al 100%, pero falta rendir ${joinSpanish(pieces)}.`,
+      reason: `Cuota 1 paga completa, pero falta rendir ${joinSpanish(pieces)}.`,
     };
   }
   if (awaitingOwner > 0) {
     return {
       status: "pending",
-      reason: `Cuota 1 pagada al 100%, pero falta confirmar una transferencia de ${formatMoney(awaitingOwner, currency)} al dueño.`,
+      reason: `Cuota 1 paga completa, pero falta que el dueño confirme una transferencia de ${formatMoney(awaitingOwner, currency)}.`,
     };
   }
-  return { status: "eligible", reason: "Cuota 1 pagada al 100% y rendida." };
+  return { status: "eligible", reason: "Cuota 1 paga completa y rendida." };
 }

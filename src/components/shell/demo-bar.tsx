@@ -101,7 +101,7 @@ export function DemoMenuSheet() {
         />
         <Row
           leading={<QrCode className="size-6 text-fg-muted" aria-hidden />}
-          title="Verificar un certificado"
+          title={<span className="whitespace-normal">Comprobar un Libre de Deuda</span>}
           subtitle="Lo que ve quien escanea el QR de un Libre de Deuda"
           onClick={() => go("/verificar")}
         />
@@ -124,7 +124,7 @@ export function DemoMenuSheet() {
           demoActions.resetDemo();
           const token = demoActions.undoToken();
           ui.hideAll();
-          toast.success("Demo reseteada", {
+          toast.success("Demo reiniciada", {
             description: "Volvieron los datos de ejemplo del principio.",
             duration: 8000,
             action: {
@@ -138,7 +138,7 @@ export function DemoMenuSheet() {
         }}
       >
         <RotateCcw aria-hidden />
-        Resetear demo
+        Reiniciar demo
       </Button>
       <p className="mt-2 text-center text-[0.875rem] text-fg-muted">
         Borra lo que cargaste y vuelve a los datos de ejemplo.

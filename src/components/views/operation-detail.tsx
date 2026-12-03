@@ -36,9 +36,9 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
   if (!operation) {
     return (
       <>
-        <PageHeader title="Operación" backHref={`${base}/clientes`} />
-        <EmptyState icon={FileQuestion} title="No encontramos esa operación">
-          Puede que se haya borrado al resetear la demo. Buscala desde la ficha del cliente.
+        <PageHeader title="Detalle" backHref={`${base}/clientes`} />
+        <EmptyState icon={FileQuestion} title="No encontramos ese crédito">
+          Puede que se haya borrado al reiniciar la demo. Buscalo desde la ficha del cliente.
         </EmptyState>
       </>
     );
@@ -114,7 +114,7 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
                   <Button
                     variant="danger-solid"
                     onClick={() => {
-                      const result = demoActions.rejectLoan({ operationId: operation.id, reason: reason.trim() || "Sin motivo" });
+                      const result = demoActions.rejectLoan({ operationId: operation.id, reason: reason.trim() || "Sin motivo cargado." });
                       if (handleResult(result, null)) toastWithUndo(`Rechazaste el préstamo de ${firstName}`);
                     }}
                   >
@@ -141,7 +141,7 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
             )}
           </div>
         ) : (
-          <Notice tone="warning" className="mt-3" title={`Esperando a ${ownerName}`}>
+          <Notice tone="warning" className="mt-3" title={`Esperando que ${ownerName} apruebe`}>
             Hasta que lo apruebe no se entrega la plata ni se cobra nada.
             {operation.commissionCents ? ` Si lo aprueba, tu comisión es ${formatMoney(operation.commissionCents, operation.currency)}.` : ""}
           </Notice>
@@ -180,7 +180,7 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
         <dl className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface px-4">
           <KeyValue label="Fecha">{formatDayLong(isoToDayKey(operation.createdAt), { withYear: true, weekday: false })}</KeyValue>
           {operation.itemIdentifier ? (
-            <KeyValue label={operation.itemIdentifierLabel ?? "Identificador"}>
+            <KeyValue label={operation.itemIdentifierLabel ?? "Dato"}>
               <span className="font-mono">{operation.itemIdentifier}</span>
             </KeyValue>
           ) : null}
@@ -190,14 +190,14 @@ export function OperationDetailView({ base, operationId }: { base: "/admin" | "/
             </KeyValue>
           ) : null}
           {operation.downPaymentCents > 0 ? (
-            <KeyValue label="Entrega">
+            <KeyValue label="Entrega inicial">
               <Money cents={operation.downPaymentCents} currency={operation.currency} />
             </KeyValue>
           ) : null}
           <KeyValue label="Total a pagar">
             <Money cents={operation.totalCents} currency={operation.currency} />
           </KeyValue>
-          <KeyValue label="Vendedor">{seller ? fullName(seller) : `Sin vendedor (${ownerName})`}</KeyValue>
+          <KeyValue label="Vendedor">{seller ? fullName(seller) : `Directo (${ownerName})`}</KeyValue>
           {isOwner ? (
             <KeyValue label="Ganancia">
               <Money cents={operationProfitCents(operation)} currency={operation.currency} />

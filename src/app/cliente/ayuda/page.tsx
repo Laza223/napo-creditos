@@ -22,7 +22,7 @@ const QUESTIONS = [
   },
   {
     q: "¿Qué es el Libre de Deuda?",
-    a: "Es el certificado que te damos cuando terminás de pagar. Dice que ya no debés nada por esa compra y tiene un código QR para comprobar que es auténtico.",
+    a: "Es el certificado que te damos cuando terminás de pagar. Dice que ya no debés nada por esa compra o préstamo y tiene un código QR para comprobar que es real.",
   },
   {
     q: "No puedo pagar esta semana, ¿qué hago?",
@@ -69,7 +69,7 @@ export default function CustomerHelpPage() {
         </div>
       </Section>
 
-      <Section title="Este celular">
+      <Section title="Tamaño de letra y cuenta">
         <div className="mb-3 flex items-center gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3">
           <label htmlFor="text-scale" className="min-w-0 flex-1">
             <span className="block text-base font-semibold text-fg">Letra más grande</span>

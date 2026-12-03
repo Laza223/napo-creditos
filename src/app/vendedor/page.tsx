@@ -60,7 +60,7 @@ export default function SellerHomePage() {
             <p className="text-[0.9375rem] text-fg-muted">Tus comisiones</p>
             <dl className="mt-1.5 flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-[0.9375rem] text-fg">Para cobrar</dt>
+                <dt className="text-[0.9375rem] text-fg">Listas para cobrar</dt>
                 <dd className="num text-lg leading-tight font-bold text-success-text">{formatByCurrency(eligible)}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-3">
@@ -82,7 +82,7 @@ export default function SellerHomePage() {
         <div className="mt-3 flex flex-col gap-2">
           {waiting.map((row) => (
             <Link key={row.operation.id} href={`/vendedor/operaciones/${row.operation.id}`} className="block rounded-xl">
-              <Notice tone="warning" icon={Hourglass} title={`Esperando a ${ownerName}`}>
+              <Notice tone="warning" icon={Hourglass} title={`Esperando que ${ownerName} apruebe`}>
                 Préstamo de {formatMoney(row.operation.principalCents, row.operation.currency)} para {fullName(row.customer)}.
               </Notice>
             </Link>
@@ -90,7 +90,7 @@ export default function SellerHomePage() {
         </div>
       ) : null}
 
-      <Section title="Para cobrar">
+      <Section title="A quién cobrarle">
         <SearchBox value={query} onChange={setQuery} placeholder="Buscar cliente por nombre o DNI" />
         {empty ? (
           <EmptyState icon={CalendarCheck} title={query ? "No hay cobros con ese nombre o DNI" : "No tenés cobros esta semana"} className="mt-4">

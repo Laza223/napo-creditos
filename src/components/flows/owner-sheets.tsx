@@ -45,8 +45,8 @@ function commissionLines(changes: commands.CommissionChange[], data: DemoData): 
     const customer = operation ? fullName(customerById(data, operation.customerId)) : "";
     const amount = formatMoney(change.amountCents, change.currency);
     return change.to === "eligible"
-      ? `Se habilita la comisión de ${seller}: ${amount} (${customer}).`
-      : `La comisión de ${seller} por ${customer} (${amount}) vuelve a pendiente.`;
+      ? `Queda lista para pagar la comisión de ${seller}: ${amount} (${customer}).`
+      : `La comisión de ${seller} por ${customer} (${amount}) queda pendiente de nuevo.`;
   });
 }
 
@@ -80,7 +80,7 @@ function HandoverFlow({ collectorId, open }: { collectorId: string; open: boolea
       <BottomSheet
         open={open}
         onOpenChange={(next) => !next && close()}
-        title="Caja rendida"
+        title="Plata recibida"
         footer={
           <Button size="lg" block onClick={close}>
             Listo
@@ -102,7 +102,7 @@ function HandoverFlow({ collectorId, open }: { collectorId: string; open: boolea
             </Notice>
           ))}
           <Notice tone="neutral">
-            La rendición queda guardada y no se puede modificar. La encontrás en Caja, en Rendiciones.
+            Esta entrega queda guardada y no se puede cambiar. La encontrás en Caja, en Rendiciones.
           </Notice>
         </div>
       </BottomSheet>
@@ -124,7 +124,7 @@ function HandoverFlow({ collectorId, open }: { collectorId: string; open: boolea
     <BottomSheet
       open={open}
       onOpenChange={(next) => !next && close()}
-      title={`Rendir la caja de ${name}`}
+      title={`Recibir plata de ${name}`}
       description="Confirmá solo cuando ya tengas la plata en la mano o en tu cuenta."
       tall
       footer={
@@ -170,7 +170,7 @@ function HandoverFlow({ collectorId, open }: { collectorId: string; open: boolea
       ) : null}
 
       <h3 className="mt-6 mb-2 text-[0.9375rem] font-semibold text-fg">
-        {row.payments.length === 1 ? "El cobro que te rinde" : `Los ${row.payments.length} cobros que te rinde`}
+        {row.payments.length === 1 ? "El cobro que te entrega" : `Los ${row.payments.length} cobros que te entrega`}
       </h3>
       <Panel>
         {row.payments.map((payment) => {
@@ -218,8 +218,8 @@ function VoidFlow({ paymentId, open }: { paymentId: string; open: boolean }) {
       );
     const certificate = latestCertificate(data, payment.operationId);
     const operation = data.operations.find((o) => o.id === payment.operationId);
-    if (operation?.status === "completed") lines.push("La operación se reabre: vuelve a tener deuda.");
-    if (certificate?.status === "valid") lines.push(`Se revoca el Libre de Deuda ${certificate.code}.`);
+    if (operation?.status === "completed") lines.push("Esta cuenta se vuelve a abrir: vuelve a figurar con deuda.");
+    if (certificate?.status === "valid") lines.push(`Se anula el Libre de Deuda ${certificate.code}.`);
     if (payment.reconciliationStatus === "unreconciled") {
       lines.push(`Sale de la plata en mano de ${teamMember(data, payment.collectedById)?.firstName ?? "el cobrador"}.`);
     }
@@ -399,7 +399,7 @@ export function NewMenuSheet() {
         />
         <Row
           leading={<Banknote className="size-6 text-fg-muted" aria-hidden />}
-          title="Préstamo de efectivo"
+          title="Préstamo en efectivo"
           subtitle="Queda aprobado en el momento"
           onClick={() => go(() => ui.show("loan", {}))}
         />
@@ -425,7 +425,7 @@ export function ReconciliationPill({ status }: { status: "unreconciled" | "pendi
   return status === "reconciled" ? (
     <StatusPill tone="success">Rendido</StatusPill>
   ) : status === "unreconciled" ? (
-    <StatusPill tone="warning">En mano</StatusPill>
+    <StatusPill tone="warning">Sin rendir</StatusPill>
   ) : (
     <StatusPill tone="warning">Por confirmar</StatusPill>
   );

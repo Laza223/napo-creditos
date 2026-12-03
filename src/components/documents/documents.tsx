@@ -49,11 +49,22 @@ function Paper({
   );
 }
 
-function Line({ label, children, strong = false }: { label: React.ReactNode; children: React.ReactNode; strong?: boolean }) {
+function Line({
+  label,
+  children,
+  strong = false,
+  wrap = false,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+  strong?: boolean;
+  /** Para valores largos (producto, forma de pago): el valor baja de renglón y la etiqueta queda entera. */
+  wrap?: boolean;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
-      <dt className={cn("min-w-0 text-[0.9375rem]", strong ? "font-semibold text-fg" : "text-fg-muted")}>{label}</dt>
-      <dd className={cn("shrink-0 text-right text-[0.9375rem] text-fg", strong ? "font-bold" : "font-semibold")}>{children}</dd>
+      <dt className={cn(wrap ? "shrink-0" : "min-w-0", "text-[0.9375rem]", strong ? "font-semibold text-fg" : "text-fg-muted")}>{label}</dt>
+      <dd className={cn(wrap ? "min-w-0 wrap-anywhere" : "shrink-0", "text-right text-[0.9375rem] text-fg", strong ? "font-bold" : "font-semibold")}>{children}</dd>
     </div>
   );
 }
@@ -85,9 +96,9 @@ export function ReceiptDocument({ view, brand }: { view: ReceiptView; brand: Bra
         <Line label="DNI">
           <span className="num">{customer ? formatDni(customer.dni) : "—"}</span>
         </Line>
-        <Line label="Por">
+        <Line label="Por" wrap>
           {operation?.itemName ?? "—"}
-          {operation ? <span className="ml-1.5 font-mono text-[0.8125rem] font-normal text-fg-muted">{operation.code}</span> : null}
+          {operation ? <span className="ml-1.5 inline-block font-mono text-[0.8125rem] font-normal whitespace-nowrap text-fg-muted">{operation.code}</span> : null}
         </Line>
       </dl>
 
@@ -98,7 +109,7 @@ export function ReceiptDocument({ view, brand }: { view: ReceiptView; brand: Bra
             label={
               <>
                 {installmentLabel(line.installmentNumber)}
-                <span className="ml-1.5 text-[0.8125rem] text-fg-subtle">{line.settled ? "saldada" : "a cuenta"}</span>
+                <span className="ml-1.5 text-[0.8125rem] text-fg-subtle">{line.settled ? "completa" : "una parte"}</span>
               </>
             }
           >
@@ -111,7 +122,7 @@ export function ReceiptDocument({ view, brand }: { view: ReceiptView; brand: Bra
           </Line>
         ) : null}
         {view.forgivenCents > 0 ? (
-          <Line label="Atraso perdonado">
+          <Line label="Recargo perdonado">
             <span className="font-normal text-fg-muted">
               no se cobró <Money cents={view.forgivenCents} currency={payment.currency} />
             </span>
@@ -129,9 +140,9 @@ export function ReceiptDocument({ view, brand }: { view: ReceiptView; brand: Bra
       </div>
 
       <dl className="mt-4 border-t border-hairline pt-2">
-        <Line label="Forma de pago">{METHOD_LABEL[payment.method]}</Line>
+        <Line label="Forma de pago" wrap>{METHOD_LABEL[payment.method]}</Line>
         {payment.reference ? (
-          <Line label="Comprobante">
+          <Line label="Nº de comprobante" wrap>
             <span className="font-mono">{payment.reference}</span>
           </Line>
         ) : null}
@@ -173,7 +184,7 @@ export function CertificateDocument({ view, brand }: { view: CertificateView; br
         <div className="mt-4 flex gap-3 rounded-xl border border-danger/40 bg-danger-tint p-3.5 text-danger-text">
           <Ban className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0 text-[0.9375rem] leading-snug">
-            <p className="font-bold">Certificado revocado</p>
+            <p className="font-bold">Certificado anulado</p>
             <p>
               Ya no es válido{certificate.revokedAt ? ` desde el ${formatDateTime(certificate.revokedAt)} h` : ""}.
               {" "}Consultá con {brand.brandName}.
@@ -185,16 +196,16 @@ export function CertificateDocument({ view, brand }: { view: CertificateView; br
       <p className={cn("mt-4 text-base leading-relaxed text-fg", revoked && "opacity-60")}>
         {brand.brandName} deja constancia de que <strong>{fullName(customer)}</strong>, DNI{" "}
         <strong className="num">{customer ? formatDni(customer.dni) : "—"}</strong>, terminó de pagar{" "}
-        <strong>{operation?.itemName ?? "su operación"}</strong> y no debe nada por esa operación.
+        <strong>{operation?.itemName ?? "su crédito"}</strong> y ya no debe nada.
       </p>
 
       <dl className={cn("mt-4 border-t border-hairline pt-2", revoked && "opacity-60")}>
         {operation?.itemIdentifier ? (
-          <Line label={operation.itemIdentifierLabel ?? "Identificador"}>
+          <Line label={operation.itemIdentifierLabel ?? "Dato"}>
             <span className="font-mono">{operation.itemIdentifier}</span>
           </Line>
         ) : null}
-        <Line label="Operación">
+        <Line label="Código de crédito">
           <span className="font-mono">{operation?.code ?? "—"}</span>
         </Line>
         {operation ? (
@@ -202,19 +213,19 @@ export function CertificateDocument({ view, brand }: { view: CertificateView; br
             <Money cents={operation.totalCents} currency={operation.currency} />
           </Line>
         ) : null}
-        <Line label="Fecha de cancelación">
+        <Line label="Terminó de pagar el">
           {formatDayLong(isoToDayKey(certificate.issuedAt), { withYear: true, weekday: false })}
         </Line>
       </dl>
 
       <div className="mt-5 flex flex-col items-center rounded-xl border border-hairline p-4 text-center">
         <div className="rounded-lg bg-white p-1.5">
-          <QRCodeSVG value={url} size={132} level="M" marginSize={0} title="Código QR para verificar el certificado" />
+          <QRCodeSVG value={url} size={132} level="M" marginSize={0} title="Código QR para comprobar el certificado" />
         </div>
-        <p className="mt-3 text-[0.8125rem] text-fg-muted">Código de verificación</p>
+        <p className="mt-3 text-[0.8125rem] text-fg-muted">Código para comprobar</p>
         <p className="mt-0.5 font-mono text-[1.25rem] leading-tight font-bold whitespace-nowrap text-fg">{certificate.code}</p>
         <p className="mt-2 max-w-[16rem] text-[0.8125rem] leading-snug text-fg-muted">
-          Escaneá el QR con la cámara del celular para comprobar que es auténtico.
+          Escaneá el QR con la cámara del celular para comprobar que es real.
         </p>
       </div>
 
@@ -237,7 +248,7 @@ export function CertificateDocument({ view, brand }: { view: CertificateView; br
         )}
         <p className="min-w-0 text-[0.9375rem] leading-snug text-fg-muted">
           {revoked
-            ? "Este documento quedó sin efecto. Consultá con la financiera."
+            ? `Este certificado fue anulado y ya no tiene validez. Consultá con ${brand.brandName}.`
             : `${operation?.installmentsCount ?? ""} de ${operation?.installmentsCount ?? ""} cuotas pagas. Emitido por ${brand.brandName}, ${brand.location}.`}
         </p>
       </div>

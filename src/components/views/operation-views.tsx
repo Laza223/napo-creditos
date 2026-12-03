@@ -127,7 +127,7 @@ export function InstallmentList({ row, voice = "staff" }: { row: OperationRow; v
               <p className="text-base font-semibold text-fg">{installmentLabel(installment.number)}</p>
               <p className="text-[0.875rem] leading-snug text-fg-muted">
                 {status === "paid"
-                  ? `Venció el ${formatDayLong(installment.dueDate, { weekday: false })}`
+                  ? `Vencimiento: ${formatDayLong(installment.dueDate, { weekday: false })}`
                   : dueLabel(installment.dueDate, today)}
                 {installment.paidCents > 0 && remaining > 0
                   ? ` · ${voice === "customer" ? "pagaste" : "pagó"} ${formatMoney(installment.paidCents, operation.currency)}, faltan ${formatMoney(remaining, operation.currency)}`
@@ -198,7 +198,7 @@ export function PaymentList({
                 payment.reconciliationStatus === "reconciled" ? (
                   <StatusPill tone="success">Rendido</StatusPill>
                 ) : payment.reconciliationStatus === "unreconciled" ? (
-                  <StatusPill tone="warning">En mano</StatusPill>
+                  <StatusPill tone="warning">Sin rendir</StatusPill>
                 ) : (
                   <StatusPill tone="warning">Por confirmar</StatusPill>
                 )
@@ -221,7 +221,7 @@ export function CertificateNotice({ operationId, voice = "staff" }: { operationI
     <Notice
       tone={revoked ? "danger" : "success"}
       icon={revoked ? Ban : Award}
-      title={revoked ? "Libre de Deuda revocado" : "Libre de Deuda emitido"}
+      title={revoked ? "Libre de Deuda anulado" : "Libre de Deuda emitido"}
     >
       <span className="font-mono">{certificate.code}</span>
       {revoked && certificate.revokeReason && voice === "staff" ? ` · ${certificate.revokeReason}` : ""}

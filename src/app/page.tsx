@@ -56,7 +56,7 @@ export default function EntryPage() {
         <Button asChild variant="ghost" block>
           <Link href="/verificar">
             <QrCode aria-hidden />
-            Verificar un Libre de Deuda
+            Comprobar un Libre de Deuda
           </Link>
         </Button>
       </div>

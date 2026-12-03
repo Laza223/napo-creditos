@@ -19,6 +19,7 @@ import { fullName, type CommissionRow } from "@/store/selectors";
 export function CommissionCard({ row, owner, showSeller = true }: { row: CommissionRow; owner: boolean; showSeller?: boolean }) {
   const { commission, customer, seller, evaluation, operation } = row;
   const status = COMMISSION_STATUS[commission.status];
+  const statusLabel = !owner && commission.status === "eligible" ? "Lista para cobrar" : status.label;
   const [mode, setMode] = useState<"idle" | "amount" | "override">("idle");
   const [amount, setAmount] = useState<number | null>(commission.amountCents);
   const [reason, setReason] = useState("");
@@ -30,14 +31,14 @@ export function CommissionCard({ row, owner, showSeller = true }: { row: Commiss
         <div className="min-w-0">
           <p className="truncate text-base font-semibold text-fg">{fullName(customer)}</p>
           <p className="text-[0.875rem] leading-snug text-fg-muted">
-            {operation?.itemName ?? "Operación"}
+            {operation?.itemName ?? "Crédito"}
             {showSeller ? ` · vendió ${sellerName}` : ""}
           </p>
         </div>
         <Money cents={commission.amountCents} currency={commission.currency} className="shrink-0 text-xl font-bold text-fg" />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <StatusPill tone={status.tone}>{status.label}</StatusPill>
+        <StatusPill tone={status.tone}>{statusLabel}</StatusPill>
         <p className="min-w-0 text-[0.875rem] leading-snug text-fg-muted">{evaluation.reason}</p>
       </div>
 
@@ -49,15 +50,15 @@ export function CommissionCard({ row, owner, showSeller = true }: { row: Commiss
               onClick={() => {
                 const result = demoActions.payCommission({ commissionId: commission.id });
                 if (handleResult(result, null)) {
-                  toastWithUndo(`Le liquidaste ${formatMoney(commission.amountCents, commission.currency)} a ${sellerName}`);
+                  toastWithUndo(`Le pagaste ${formatMoney(commission.amountCents, commission.currency)} de comisión a ${sellerName}`);
                 }
               }}
             >
-              Liquidar {formatMoney(commission.amountCents, commission.currency)} a {sellerName}
+              Pagar {formatMoney(commission.amountCents, commission.currency)} a {sellerName}
             </Button>
           ) : (
             <Button variant="secondary" size="sm" onClick={() => setMode("override")}>
-              Habilitar a mano
+              Liberar antes
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => setMode("amount")}>
@@ -91,7 +92,7 @@ export function CommissionCard({ row, owner, showSeller = true }: { row: Commiss
       {mode === "override" ? (
         <div className="mt-3 flex flex-col gap-2">
           <Field
-            label="¿Por qué la habilitás antes?"
+            label="¿Por qué la liberás antes?"
             hint="Es una excepción: queda guardada con tu nombre y este motivo."
           >
             {({ id, describedBy }) => (
@@ -105,7 +106,7 @@ export function CommissionCard({ row, owner, showSeller = true }: { row: Commiss
               />
             )}
           </Field>
-          {reason.trim().length < 4 ? <p className="text-[0.875rem] text-fg-muted">Escribí el motivo para poder habilitarla.</p> : null}
+          {reason.trim().length < 4 ? <p className="text-[0.875rem] text-fg-muted">Escribí el motivo para poder liberarla.</p> : null}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" onClick={() => setMode("idle")}>
               Cancelar
@@ -117,7 +118,7 @@ export function CommissionCard({ row, owner, showSeller = true }: { row: Commiss
                 if (handleResult(result, null)) setMode("idle");
               }}
             >
-              Habilitar
+              Liberar ahora
             </Button>
           </div>
         </div>

@@ -22,7 +22,7 @@ function VerifyFrame({ children }: { children: React.ReactNode }) {
         <NapoLogo variant="monogram" className="size-11 shrink-0" aria-hidden />
         <div className="min-w-0">
           <p className="font-display text-base leading-tight font-semibold tracking-[0.05em] text-fg">{brand.brandName}</p>
-          <p className="text-[0.875rem] text-fg-muted">Verificación de certificados</p>
+          <p className="text-[0.875rem] text-fg-muted">Comprobar Libre de Deuda</p>
         </div>
       </div>
       {children}
@@ -58,7 +58,7 @@ export function VerifyForm({ initial = "" }: { initial?: string }) {
         )}
       </Field>
       <Button type="submit" size="lg" block disabled={!clean}>
-        Verificar
+        Comprobar
       </Button>
     </form>
   );
@@ -96,8 +96,8 @@ export function VerifyResult({ code }: { code: string }) {
           </p>
         </div>
         <Notice tone="neutral" className="mt-6" title="Esto es una demo">
-          Los datos viven en cada celular. Un certificado emitido recién en otro teléfono solo se verifica en ese teléfono. En la
-          versión real se comprueba contra el servidor, desde cualquier lado.
+          Los datos viven en cada celular. Un certificado emitido recién en otro teléfono solo se comprueba en ese teléfono. En la
+          versión real se comprueba por internet, desde cualquier celular.
         </Notice>
         <div className="mt-6">
           <VerifyForm initial={shown} />
@@ -122,12 +122,12 @@ export function VerifyResult({ code }: { code: string }) {
           </Ring>
         )}
         <h1 className={revoked ? "mt-5 text-[1.75rem] leading-tight font-bold text-danger-text" : "mt-5 text-[1.75rem] leading-tight font-bold text-success-text"}>
-          {revoked ? "Certificado revocado" : "Certificado válido"}
+          {revoked ? "Certificado anulado" : "Certificado válido"}
         </h1>
         <p className="mt-2 max-w-sm text-base leading-snug text-fg-muted">
           {revoked
-            ? "Este Libre de Deuda fue dejado sin efecto. No sirve como constancia."
-            : "Este Libre de Deuda es auténtico y sigue vigente."}
+            ? "Este Libre de Deuda fue anulado y ya no es válido."
+            : "Este Libre de Deuda es real y está vigente."}
         </p>
       </div>
 
@@ -141,7 +141,7 @@ export function VerifyResult({ code }: { code: string }) {
             label: "Terminó de pagar el",
             value: formatDayLong(isoToDayKey(certificate.issuedAt), { withYear: true, weekday: false }),
           },
-          ...(revoked && certificate.revokedAt ? [{ label: "Revocado el", value: `${formatDateTime(certificate.revokedAt)} h` }] : []),
+          ...(revoked && certificate.revokedAt ? [{ label: "Anulado el", value: `${formatDateTime(certificate.revokedAt)} h` }] : []),
         ].map((item) => (
           <div key={item.label} className="flex items-baseline justify-between gap-4 py-3">
             <dt className="shrink-0 text-[0.9375rem] text-fg-muted">{item.label}</dt>
@@ -155,7 +155,7 @@ export function VerifyResult({ code }: { code: string }) {
       </p>
 
       <Button asChild variant="secondary" block className="mt-6">
-        <Link href="/verificar">Verificar otro código</Link>
+        <Link href="/verificar">Comprobar otro código</Link>
       </Button>
     </VerifyFrame>
   );

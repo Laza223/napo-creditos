@@ -76,7 +76,7 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
       <Section title="Recargo por atraso">
         <div className="flex items-center gap-3 rounded-xl border border-hairline bg-surface px-3.5 py-3">
           <label htmlFor="fee-enabled" className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] font-semibold text-fg">Sugerir recargo en cuotas vencidas</span>
+            <span className="block text-[0.9375rem] font-semibold text-fg">Calcular recargo en cuotas vencidas</span>
             <span className="block text-[0.875rem] text-fg-muted">El cobrador siempre lo puede perdonar. Queda anotado en el recibo.</span>
           </label>
           <Switch id="fee-enabled" checked={form.lateFee.enabled} onCheckedChange={(enabled) => setFee({ enabled })} />
@@ -96,7 +96,7 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
               />
             </div>
             {form.lateFee.mode === "percent" ? (
-              <Field label="Porcentaje sobre lo que falta de la cuota">
+              <Field label="Porcentaje de recargo (sobre lo que falta pagar)">
                 {({ id }) => (
                   <div className="relative">
                     <TextInput id={id} inputMode="decimal" value={percent} onChange={(event) => setPercent(event.target.value.replace(/[^\d,]/g, "").slice(0, 5))} className="num pr-10" />
@@ -126,7 +126,7 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
                 onChange={(per) => setFee({ per })}
                 options={[
                   { value: "once", label: "Una sola vez" },
-                  { value: "week", label: "Por semana" },
+                  { value: "week", label: "Por cada semana de atraso" },
                 ]}
               />
             </div>
@@ -141,9 +141,9 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
       <Section title="Tu marca">
         <div className="flex flex-col gap-4">
           <Field label="Nombre del negocio">{({ id }) => <TextInput id={id} autoComplete="off" {...text("brandName")} />}</Field>
-          <Field label="Lema">{({ id }) => <TextInput id={id} autoComplete="off" {...text("slogan")} />}</Field>
+          <Field label="Frase del negocio">{({ id }) => <TextInput id={id} autoComplete="off" {...text("slogan")} />}</Field>
           <Field label="Ciudad">{({ id }) => <TextInput id={id} autoComplete="off" {...text("location")} />}</Field>
-          <Field label="Prefijo de los certificados" hint={`Los Libre de Deuda salen como ${(form.certificatePrefix || "NAPO").toUpperCase()}-8K4M-29PQ.`}>
+          <Field label="Letras del código del Libre de Deuda" hint={`Los Libre de Deuda salen como ${(form.certificatePrefix || "NAPO").toUpperCase()}-8K4M-29PQ.`}>
             {({ id, describedBy }) => <TextInput id={id} aria-describedby={describedBy} className="font-mono uppercase" autoCapitalize="characters" autoComplete="off" maxLength={8} {...text("certificatePrefix")} />}
           </Field>
         </div>
@@ -155,7 +155,7 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
         </Field>
         <Button variant="secondary" block className="mt-3" onClick={() => ui.show("demoMenu", true)}>
           <RotateCcw aria-hidden />
-          Resetear o cambiar de perfil
+          Reiniciar demo o cambiar de vista
         </Button>
       </Section>
 
@@ -170,7 +170,7 @@ function SettingsForm({ brand }: { brand: BrandSettings }) {
         </Button>
       </div>
 
-      <Section title="Este celular">
+      <Section title="Tu cuenta y esta app">
         <DeviceActions />
       </Section>
     </>

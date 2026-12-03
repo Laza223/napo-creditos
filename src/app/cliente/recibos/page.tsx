@@ -39,7 +39,7 @@ export default function CustomerReceiptsPage() {
                     </>
                   }
                   onClick={() => ui.show("certificate", certificate.code)}
-                  ariaLabel={`Ver el Libre de Deuda de ${operation?.itemName ?? "tu compra"}`}
+                  ariaLabel={`Ver el Libre de Deuda de ${operation?.itemName ?? "tu cuenta"}`}
                 />
               );
             })}

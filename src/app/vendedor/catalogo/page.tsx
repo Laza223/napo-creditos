@@ -61,16 +61,17 @@ export default function SellerCatalogPage() {
                         <span className="num">{formatMoney(planInstallmentCents(plan), product.currency)}</span>
                       </p>
                       <p className="text-[0.875rem] text-fg-muted">
-                        {plan.downPaymentCents > 0 ? `Entrega de ${formatMoney(plan.downPaymentCents, product.currency)} · ` : "Sin entrega · "}
+                        {plan.downPaymentCents > 0 ? `Entrega inicial de ${formatMoney(plan.downPaymentCents, product.currency)} · ` : "Sin entrega inicial · "}
                         total {formatMoney(plan.totalCents, product.currency)}
                       </p>
                     </li>
                   ))}
                 </ul>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 grid grid-cols-[3fr_2fr] gap-2">
                   <Button variant="whatsapp"
                     block
+                    className="h-auto min-h-12 py-1 text-left leading-tight whitespace-normal"
                     onClick={() =>
                       openWhatsapp(
                         whatsappUrl(
@@ -88,7 +89,7 @@ export default function SellerCatalogPage() {
                     }
                   >
                     <MessageCircle aria-hidden />
-                    Compartir
+                    Mandar por WhatsApp
                   </Button>
                   <Button block disabled={out} onClick={() => ui.show("sale", { productId: product.id })}>
                     Vender

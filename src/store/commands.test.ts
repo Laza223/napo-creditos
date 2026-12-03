@@ -81,7 +81,7 @@ describe("datos de ejemplo", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.outcome.payment.receiptNumber).toBe("REC-000142");
-    expect(result.outcome.description).toBe("Saldaste Cuota 2 y adelantaste USD 20 de Cuota 3");
+    expect(result.outcome.description).toBe("Completaste Cuota 2 y adelantaste USD 20 de Cuota 3");
     expect(result.outcome.payment.reconciliationStatus).toBe("unreconciled");
   });
 

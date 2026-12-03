@@ -84,10 +84,10 @@ export default function CustomerHomePage() {
                 variant="secondary"
                 size="lg"
                 block
-                className="mt-4 h-16 text-lg"
+                className="mt-4 h-16 text-lg whitespace-normal"
                 text={brand.transferAlias}
-                copiedLabel="Copiado. Pegalo en tu banco"
-                toastMessage="Alias copiado. Abrí tu banco y pegalo."
+                copiedLabel="Copiado. Pegalo en tu banco o billetera"
+                toastMessage="Alias copiado. Abrí tu banco o billetera y pegalo."
               >
                 Copiar alias
               </CopyButton>
@@ -186,7 +186,7 @@ export default function CustomerHomePage() {
                     <Ring total={row.summary.totalCount} paid={row.summary.totalCount} size={64} stroke={5} />
                     <div className="min-w-0 flex-1">
                       <p className="text-lg leading-tight font-semibold text-fg">{row.operation.itemName}</p>
-                      <p className="mt-1 text-base text-fg-muted">Es tuyo. No debés nada.</p>
+                      <p className="mt-1 text-base text-fg-muted">Ya está todo pago. No debés nada.</p>
                     </div>
                   </div>
                   {certificate ? (

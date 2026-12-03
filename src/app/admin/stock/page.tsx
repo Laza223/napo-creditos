@@ -25,7 +25,7 @@ export default function OwnerStockPage() {
         right={
           <Button variant="secondary" onClick={() => ui.show("product", { id: null })}>
             <Plus aria-hidden />
-            Nuevo
+            Agregar
           </Button>
         }
       />
@@ -67,7 +67,7 @@ export default function OwnerStockPage() {
                   tone={!product.active ? "neutral" : product.stock < 1 ? "danger" : product.stock === 1 ? "warning" : "success"}
                   icon={null}
                 >
-                  {!product.active ? "Oculto" : product.stock < 1 ? "Sin stock" : product.stock === 1 ? "Queda 1" : `${product.stock} unidades`}
+                  {!product.active ? "Pausado" : product.stock < 1 ? "Sin stock" : product.stock === 1 ? "Queda 1" : `${product.stock} unidades`}
                 </StatusPill>
               </div>
 

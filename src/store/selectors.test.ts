@@ -96,7 +96,7 @@ describe("vistas", () => {
     );
     if (!first.ok) throw new Error(first.error);
     const expected = {
-      description: "Saldaste Cuota 2 y adelantaste USD 20 de Cuota 3",
+      description: "Completaste Cuota 2 y adelantaste USD 20 de Cuota 3",
       totalCents: toCents(100),
       forgivenCents: toCents(4),
       outstandingAfterCents: toCents(500),

@@ -25,7 +25,7 @@ export default function OwnerLayout({ children }: LayoutProps<"/admin">) {
         { href: "/admin/stock", label: "Stock", icon: Package },
         { href: "/admin/caja", label: "Caja", icon: Wallet, badge: cashBadge },
       ]}
-      action={{ label: "Nueva", icon: Plus, onClick: () => ui.show("newMenu", true) }}
+      action={{ label: "Cargar", icon: Plus, onClick: () => ui.show("newMenu", true) }}
       headerRight={
         <Link
           href="/admin/configuracion"

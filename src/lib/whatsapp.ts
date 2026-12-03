@@ -72,7 +72,7 @@ export function receiptMessage(args: {
     lines.push("🎉 ¡Terminaste de pagar! No tenés deuda pendiente.");
     if (args.certificateCode) {
       lines.push(
-        `Tu Certificado de Libre de Deuda: ${args.certificateCode}${args.verifyUrl ? `\nVerificalo acá: ${args.verifyUrl}` : ""}`,
+        `Tu Certificado de Libre de Deuda: ${args.certificateCode}${args.verifyUrl ? `\nComprobalo acá: ${args.verifyUrl}` : ""}`,
       );
     }
   } else {
@@ -112,7 +112,7 @@ export function catalogMessage(args: {
   for (const plan of args.plans) {
     const cuota = formatMoney(planInstallmentCents(plan), args.currency);
     const entrega = plan.downPaymentCents
-      ? `Entrega de ${formatMoney(plan.downPaymentCents, args.currency)} + `
+      ? `Entrega inicial de ${formatMoney(plan.downPaymentCents, args.currency)} + `
       : "";
     lines.push(
       `• ${entrega}${plan.installmentsCount} cuotas ${FREQUENCY_PLURAL[plan.frequency]} de ${cuota} (total ${formatMoney(plan.totalCents, args.currency)})`,
@@ -153,7 +153,7 @@ export function certificateMessage(args: {
 }): string {
   return [
     `*${args.brand.brandName}* — Certificado de Libre de Deuda`,
-    `${args.customerFirstName}, tu ${args.itemName} quedó cancelado en su totalidad el ${formatDayLong(args.issuedDay, { withYear: true, weekday: false })}.`,
-    `Código: *${args.code}*\nVerificalo acá: ${args.verifyUrl}`,
+    `${args.customerFirstName}, terminaste de pagar tu ${args.itemName} completo el ${formatDayLong(args.issuedDay, { withYear: true, weekday: false })}.`,
+    `Código: *${args.code}*\nComprobalo acá: ${args.verifyUrl}`,
   ].join("\n\n");
 }

@@ -48,7 +48,7 @@ interface PlanShape {
 }
 
 function planLabel(plan: PlanShape, currency: Currency): string {
-  const down = plan.downPaymentCents ? `Entrega ${formatMoney(plan.downPaymentCents, currency)} + ` : "";
+  const down = plan.downPaymentCents ? `Entrega inicial de ${formatMoney(plan.downPaymentCents, currency)} + ` : "";
   return `${down}${plan.installmentsCount} cuotas ${FREQUENCY_PLURAL[plan.frequency]} de ${formatMoney(planInstallmentCents(plan), currency)}`;
 }
 
@@ -197,12 +197,12 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
 
             {isCustom ? (
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline p-3.5">
-                <Field label="Precio final" className="col-span-2">
-                  {({ id }) => (
-                    <MoneyField id={id} currency={currency} valueCents={custom.total} onChangeCents={(total) => setCustom((c) => ({ ...c, total }))} />
+                <Field label="Precio total final" hint="Incluye la entrega si tiene" className="col-span-2">
+                  {({ id, describedBy }) => (
+                    <MoneyField id={id} describedBy={describedBy} currency={currency} valueCents={custom.total} onChangeCents={(total) => setCustom((c) => ({ ...c, total }))} />
                   )}
                 </Field>
-                <Field label="Entrega" optional className="col-span-2">
+                <Field label="Entrega inicial" optional className="col-span-2">
                   {({ id }) => (
                     <MoneyField id={id} currency={currency} valueCents={custom.down} onChangeCents={(down) => setCustom((c) => ({ ...c, down }))} />
                   )}
@@ -231,14 +231,14 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
                 </Field>
                 {plan ? (
                   <p className="col-span-2 text-[0.9375rem] text-fg-muted">
-                    Queda en <strong className="text-fg">{planLabel(plan, currency)}</strong>. La última cuota absorbe la diferencia de redondeo.
+                    Queda en <strong className="text-fg">{planLabel(plan, currency)}</strong>. Si no da exacto, la diferencia se suma en la última cuota.
                   </p>
                 ) : null}
               </div>
             ) : null}
 
             {item.product.identifierLabel ? (
-              <Field label={`${item.product.identifierLabel} de la unidad que entregás`} hint="Queda guardado en la operación y en el Libre de Deuda.">
+              <Field label={`${item.product.identifierLabel} de la unidad que entregás`} hint="Queda guardado en la venta y en el Libre de Deuda.">
                 {({ id, describedBy }) => (
                   <TextInput
                     id={id}
@@ -283,7 +283,7 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
                   )}
                 </Field>
                 {sellerId && plan ? (
-                  <Field label="Comisión del vendedor" hint="Por defecto es la Cuota 1. Se habilita cuando esa cuota esté pagada y rendida.">
+                  <Field label="Comisión del vendedor" hint="Por defecto es la Cuota 1. Queda lista para pagar cuando el cliente la pague y te rindan esa plata.">
                     {({ id, describedBy }) => (
                       <MoneyField
                         id={id}
@@ -308,7 +308,7 @@ function SaleFlow({ draft, open }: { draft: { productId?: string; customerId?: s
               </>
             ) : plan ? (
               <Notice tone="neutral" title={`Tu comisión: ${formatMoney(installmentCents, currency)}`}>
-                Es la Cuota 1. Se habilita cuando esté pagada y rendida.
+                Es la Cuota 1. Queda lista para cobrar cuando esté pagada y rendida.
               </Notice>
             ) : null}
           </>
@@ -391,7 +391,7 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
     <BottomSheet
       open={open}
       onOpenChange={(next) => !next && close()}
-      title="Préstamo de efectivo"
+      title="Préstamo en efectivo"
       description={isOwner ? "Queda aprobado y las cuotas corren desde hoy." : `Sale como pedido: ${ownerName} lo aprueba o lo rechaza.`}
       tall
       footer={
@@ -488,7 +488,7 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
               )}
             </Field>
             {sellerId && ready ? (
-              <Field label="Comisión del vendedor" hint="Por defecto es la Cuota 1. Se habilita cuando esa cuota esté pagada y rendida.">
+              <Field label="Comisión del vendedor" hint="Por defecto es la Cuota 1. Queda lista para pagar cuando el cliente la pague y te rindan esa plata.">
                 {({ id, describedBy }) => (
                   <MoneyField
                     id={id}
@@ -502,7 +502,7 @@ function LoanFlow({ draft, open }: { draft: { customerId?: string }; open: boole
             ) : null}
           </>
         ) : ready ? (
-          <Notice tone="warning" title={`Queda esperando a ${ownerName}`}>
+          <Notice tone="warning" title={`Esperando que ${ownerName} lo apruebe`}>
             Hasta que lo apruebe no se cobra nada. Si lo aprueba, tu comisión es {formatMoney(installmentCents, currency)} (la Cuota 1).
           </Notice>
         ) : null}
